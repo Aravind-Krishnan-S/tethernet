@@ -1,6 +1,6 @@
 import { h, icon, clear, api, toast, busy, ago, bytes, copyText, store } from '../lib.js';
 
-const TABS = [['chat', 'Chat'], ['sharing', 'Sharing'], ['connect', 'Connect']];
+const TABS = [['chat', 'Chat'], ['sharing', 'Sharing'], ['grid', 'Big models'], ['connect', 'Connect']];
 
 const PROVIDER = { ollama: 'Ollama', lmstudio: 'LM Studio', llamacpp: 'llama.cpp', koboldcpp: 'KoboldCpp', jan: 'Jan', vllm: 'vLLM', textgen: 'text-generation-webui / TabbyAPI', gpt4all: 'GPT4All', localai: 'LocalAI', openai: 'OpenAI-compatible server' };
 const providerName = (k) => PROVIDER[k] || k;
@@ -14,15 +14,16 @@ export function mount(main) {
   const segBtns = TABS.map(([k, label]) => h('button', { 'aria-pressed': String(k === tab), onclick: () => { tab = k; store.set('aiTab', k); apply(); } }, label));
   seg.append(...segBtns);
 
-  const chatEl = h('div'), sharingEl = h('div'), connectEl = h('div');
+  const chatEl = h('div'), sharingEl = h('div'), gridEl = h('div'), connectEl = h('div');
   main.append(h('div', { class: 'view' },
     h('div', { class: 'view-head' }, h('div', null, h('h1', null, 'AI'),
       h('div', { class: 'sub' }, h('span', null, 'Use the AI models running on your devices, from any of your devices.'))), h('div', { class: 'actions' }, seg)),
-    chatEl, sharingEl, connectEl));
+    chatEl, sharingEl, gridEl, connectEl));
 
   function apply() {
     segBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(TABS[i][0] === tab)));
-    chatEl.hidden = tab !== 'chat'; sharingEl.hidden = tab !== 'sharing'; connectEl.hidden = tab !== 'connect';
+    chatEl.hidden = tab !== 'chat'; sharingEl.hidden = tab !== 'sharing'; gridEl.hidden = tab !== 'grid'; connectEl.hidden = tab !== 'connect';
+    if (tab === 'grid') refreshGrid();
   }
 
   // ---------------- chat ----------------
@@ -179,6 +180,126 @@ export function mount(main) {
           }, 'Share', !d.enabled)))))));
   }
 
+  // ---------------- big models (grid) ----------------
+  // One model spread over several devices' memory: llama-server on the hub, llama.cpp's rpc-server on each helper.
+
+  let gv = null;
+  const GB = 1024 ** 3;
+  const gb = (n) => `${(n / GB).toFixed(n < 10 * GB ? 1 : 0)} GB`;
+  const picked = new Set(store.get('gridDevices', []));
+  const dirInput = h('input', { class: 'input', placeholder: 'C:\\llama.cpp', 'aria-label': 'llama.cpp folder', spellcheck: 'false' });
+  const dirBtn = h('button', { class: 'btn sm' }, 'Save');
+  const gModel = h('select', { class: 'input', 'aria-label': 'Model file' });
+  const gCtx = h('select', { class: 'input', 'aria-label': 'Context length' }, [2048, 4096, 8192, 16384, 32768].map((n) => h('option', { value: n }, `${n.toLocaleString()} tokens`)));
+  gCtx.value = String(store.get('gridCtx', 8192));
+  const startBtn = h('button', { class: 'btn primary' }, icon('play', 'sm'), 'Start');
+  const stopGridBtn = h('button', { class: 'btn' }, icon('square', 'sm'), 'Stop');
+  const devList = h('div', { class: 'list' });
+  const fitEl = h('div', { class: 'grid-fit' });
+  const sessionEl = h('div'), setupEl = h('div'), helpEl = h('div');
+  const runPanel = h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Run a model too big for one device'),
+      h('p', null, 'Its layers are spread over the memory of the devices you pick. The hub runs it and every app sees it as one model.'))),
+    h('div', { class: 'panel-body', style: { display: 'grid', gap: '12px' } },
+      h('div', { class: 'chat-pick' }, h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Model'), gModel), h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Context'), gCtx)),
+      h('div', { class: 'lbl' }, 'Devices that lend memory'), devList, fitEl,
+      h('div', null, startBtn)));
+  clear(gridEl, h('div', { style: { display: 'grid', gap: '16px' } }, sessionEl, setupEl, runPanel, helpEl));
+
+  gModel.addEventListener('change', () => { store.set('gridModel', gModel.value); renderFit(); });
+  gCtx.addEventListener('change', () => { store.set('gridCtx', Number(gCtx.value)); renderFit(); });
+  dirBtn.onclick = busy(dirBtn, async () => { gv = await api('/api/grid/llama', { dir: dirInput.value }); toast('llama.cpp folder saved'); renderGrid(true); });
+  startBtn.onclick = busy(startBtn, async () => {
+    gv = await api('/api/grid/start', { model: gModel.value, devices: [...picked].filter((id) => gv.devices.some((d) => d.id === id && d.capable)), ctx: Number(gCtx.value) });
+    renderGrid(true);
+  });
+  stopGridBtn.onclick = busy(stopGridBtn, async () => { gv = await api('/api/grid/stop', {}); toast('Grid model stopped; devices released their memory'); renderGrid(true); });
+
+  /** Rough need: the weights plus ~10% for buffers, plus the context's working memory. */
+  const need = () => {
+    const m = gv?.models.find((x) => x.id === gModel.value);
+    return m ? m.size * 1.1 + Number(gCtx.value) * 0.12 * 1024 * 1024 : 0;
+  };
+  function renderFit() {
+    if (!gv) return;
+    const have = gv.hubGpu + gv.devices.filter((d) => d.capable && picked.has(d.id)).reduce((a, d) => a + d.lend, 0);
+    const n = need();
+    const ok = have >= n;
+    clear(fitEl, n ? h('div', { class: `notice ${ok ? '' : 'warn'}` }, icon(ok ? 'check' : 'triangle-alert'), h('div', { class: 'grow' },
+      h('strong', null, ok ? `Should fit: about ${gb(n)} needed, ${gb(have)} available` : `Probably too big: about ${gb(n)} needed, ${gb(have)} available`),
+      h('span', null, ok ? 'llama.cpp gives each device a share that matches its free memory.' : 'Pick more devices, a shorter context, or a smaller version (quantization) of the model.'),
+      h('div', { class: 'fitbar', role: 'img', 'aria-label': `${Math.round((have / n) * 100)}% of the needed memory` }, h('span', { style: { width: `${Math.min(100, (have / n) * 100)}%` } })))) : null);
+    startBtn.disabled = !gv.llama.server || !gModel.value;
+  }
+
+  let gridKey = '';
+  function renderGrid(force = false) {
+    if (!gv) return;
+    const key = JSON.stringify([gv.llama, gv.models.map((m) => m.id), gv.devices.map((d) => [d.id, d.capable, Math.round(d.lend / GB)]), gv.session]);
+    if (key === gridKey && !force) return;
+    gridKey = key;
+    const s = gv.session;
+    const running = s && !['failed', 'stopped'].includes(s.status);
+
+    // llama.cpp on the hub
+    if (document.activeElement !== dirInput) dirInput.value = gv.llama.dir || '';
+    dirInput.disabled = dirBtn.disabled = gv.llama.fromEnv || !!running;
+    clear(setupEl, !gv.llama.server || !gv.llama.rpc ? h('section', { class: 'panel' },
+      h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Set up llama.cpp on the hub'),
+        h('p', null, 'Download llama.cpp from github.com/ggml-org/llama.cpp/releases (on Windows with an NVIDIA GPU: the win-cuda zip plus the cudart zip; otherwise the vulkan or cpu zip), unzip it, and give its folder here.'))),
+      h('div', { class: 'panel-body', style: { display: 'flex', gap: '8px' } }, dirInput, dirBtn)) : null);
+
+    // the running model
+    if (s) {
+      const label = { starting: 'Starting helpers', loading: 'Loading the model', ready: 'Running', failed: 'Failed', stopped: 'Stopped' }[s.status] || s.status;
+      clear(sessionEl, h('section', { class: 'panel' },
+        h('div', { class: 'panel-head' },
+          h('div', null, h('h2', null, h('span', { class: `dot ${s.status === 'ready' ? 'on' : s.status === 'failed' ? 'bad' : 'off'}`, style: { marginRight: '8px' } }), s.model),
+            h('p', null, [label, gb(s.size), `${s.ctx.toLocaleString()} tokens`, s.served ? `${s.served} answered` : null, s.status === 'ready' ? `as ${s.alias}` : null].filter(Boolean).join(' · '))),
+          running ? stopGridBtn : null),
+        h('div', { class: 'panel-body', style: { display: 'grid', gap: '10px' } },
+          s.error && h('div', { class: 'notice warn' }, icon('circle-alert'), h('div', { class: 'grow' }, h('strong', null, 'It stopped'), h('span', null, s.error))),
+          s.status === 'loading' && h('p', { class: 'muted' }, 'The first time, each helper is sent its share of the model over the network; that can take a few minutes. Helpers keep a copy, so later starts are quicker.'),
+          s.status === 'ready' && h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+            h('button', { class: 'btn sm', onclick: () => { modelSel.value = s.alias; store.set('aiModel', s.alias); fillDevices(); tab = 'chat'; store.set('aiTab', 'chat'); apply(); input.focus(); } }, icon('send', 'sm'), 'Chat with it'),
+            h('button', { class: 'btn ghost sm', onclick: () => copyText(s.alias) }, icon('copy', 'sm'), 'Copy model name')),
+          h('div', { class: 'list' }, h('div', { class: 'list-row' }, h('div', { class: 'main-btn', style: { cursor: 'default' } }, icon('cpu'),
+            h('span', { class: 'txt' }, h('strong', null, 'Hub GPU'), h('span', null, 'Used directly by llama-server')))),
+          s.members.map((m) => h('div', { class: 'list-row' }, h('div', { class: 'main-btn', style: { cursor: 'default' } }, icon(m.local ? 'memory-stick' : 'laptop'),
+            h('span', { class: 'txt' }, h('strong', null, m.name), h('span', null, m.error || [m.local ? 'Hub memory' : null, { ready: 'Lending memory', starting: 'Starting', waiting: 'Waiting for its worker', failed: 'Failed' }[m.state] || m.state, m.conns ? 'connected' : null].filter(Boolean).join(' · '))))))),
+          s.log.length ? h('details', null, h('summary', null, 'llama.cpp log'), h('pre', { class: 'grid-log' }, s.log.join('\n'))) : null)));
+    } else clear(sessionEl);
+
+    runPanel.hidden = !!running;
+    // model choices
+    const keepModel = gModel.value || store.get('gridModel', '');
+    clear(gModel, gv.models.length ? gv.models.map((m) => h('option', { value: m.id }, `${m.name} · ${gb(m.size)} · ${m.source}`)) : h('option', { value: '' }, 'No model files found on the hub'));
+    if (gv.models.some((m) => m.id === keepModel)) gModel.value = keepModel;
+    else if (gv.models.length) gModel.value = [...gv.models].sort((a, b) => b.size - a.size)[0].id;
+    // devices
+    clear(devList, gv.devices.map((d) => {
+      const box = h('input', { type: 'checkbox', checked: d.capable && picked.has(d.id), disabled: !d.capable, 'aria-label': `Use ${d.name}` });
+      box.onchange = () => { box.checked ? picked.add(d.id) : picked.delete(d.id); store.set('gridDevices', [...picked]); renderFit(); };
+      const what = d.capable ? `Can lend about ${gb(d.lend)} of ${d.lendKind === 'gpu' ? 'GPU memory' : 'RAM'}${d.local ? ' (its GPU is used anyway)' : ''}` : d.why;
+      return h('label', { class: 'list-row', style: { cursor: d.capable ? 'pointer' : 'default' } }, h('div', { class: 'main-btn', style: { cursor: 'inherit' } }, box,
+        h('span', { class: 'txt' }, h('strong', null, d.name), h('span', null, what))));
+    }));
+    if (!gv.devices.length) clear(devList, h('p', { class: 'muted' }, 'No devices online.'));
+    renderFit();
+
+    clear(helpEl, h('details', { class: 'panel', style: { padding: '14px 16px' } },
+      h('summary', null, h('strong', null, 'Add another device')),
+      h('div', { style: { display: 'grid', gap: '8px', marginTop: '10px', fontSize: '14px' } },
+        h('p', null, '1. Put the same llama.cpp release on that device (the versions must match: this hub has build ' + (gv.llama.build || '?') + ').'),
+        h('p', null, '2. Start its Tethernet worker with --share-grid --llama-dir <that folder> (Node 22 or newer). It only lends memory while you run a model from here.'),
+        h('p', { class: 'muted' }, 'Nothing is opened to the network: llama.cpp listens only on that device, and the hub reaches it through the worker’s own signed-in connection. A wired or fast Wi-Fi link makes answers quicker; each extra device adds a little delay per word.'))));
+  }
+
+  async function refreshGrid() {
+    try { gv = await api('/api/grid'); } catch { return; }
+    if (alive) renderGrid();
+  }
+
   // ---------------- connect ----------------
 
   const keyName = h('input', { class: 'input', placeholder: 'Name, e.g. Open WebUI', 'aria-label': 'Key name', maxlength: 60 });
@@ -238,6 +359,6 @@ export function mount(main) {
 
   apply(); renderEmpty(); sendBtn.disabled = true;
   refresh();
-  const timer = setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+  const timer = setInterval(() => { if (!document.hidden) { refresh(); if (tab === 'grid') refreshGrid(); } }, 3000);
   return () => { alive = false; clearInterval(timer); controller?.abort(); };
 }

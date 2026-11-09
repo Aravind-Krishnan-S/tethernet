@@ -1,17 +1,17 @@
 # Graph Report - tether  (2026-11-09)
 
 ## Corpus Check
-- 100 files · ~75,635 words
+- 101 files · ~84,190 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 24 file(s) not represented in the graph (top: .xml 7, (none) 6, .bat 3)
+- Unclassified: 25 file(s) not represented in the graph (top: (none) 7, .xml 7, .bat 3)
 
 ## Summary
-- 1092 nodes · 2626 edges · 69 communities (49 shown, 20 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 35 edges (avg confidence: 0.86)
+- 1166 nodes · 2806 edges · 76 communities (56 shown, 20 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `497bafd8`
+- Built from commit: `b394cac0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -31,8 +31,8 @@
 - db.js
 - mount
 - CLAUDE.md
-- server/apps.js
-- Tether
+- grid.js
+- README.md
 - Get-TetherGpus
 - fan-helper.ps1
 - mount
@@ -40,8 +40,8 @@
 - mount
 - ref_node_fs
 - package.json
-- icon
-- server/terminal.js
+- api
+- Tethernet
 - updates
 - Changelog
 - Benchmarks
@@ -50,33 +50,40 @@
 - CODE_OF_CONDUCT.md
 - createDistribute
 - server/security.js
-- ref_node_child_process
+- ref_node_path
 - server/friends.js
 - friends.test.mjs
 - MainActivity.kt
 - server/gpu.js
-- clear
+- h
 - main.rs
 - power.js
 - main.go
-- tasks.js
+- grid.test.mjs
 - resources
 - windows/package.json
-- lib.js
+- toast
 - default.json
 - start.js
 - tethernet
 - tethernet/net
 - BuiltInTailscale.kt
-- requireActive
-- tiles.js
+- location.js
+- screenshots.mjs
+- Friends: connecting Tethernet hubs
+- bench.mjs
+- Security policy
+- 📱 Set up your phone
+- 💻 Set up the PC
 - ref_node_fs
+- tailscale.js
+- getSetting
 
 ## God Nodes (most connected - your core abstractions)
-1. `h()` - 108 edges
-2. `clear()` - 76 edges
-3. `icon()` - 75 edges
-4. `api()` - 72 edges
+1. `h()` - 110 edges
+2. `clear()` - 78 edges
+3. `icon()` - 77 edges
+4. `api()` - 73 edges
 5. `toast()` - 63 edges
 6. `mount()` - 38 edges
 7. `mount()` - 31 edges
@@ -93,29 +100,29 @@
   docs/FRIENDS.md → server/friends.js
 - `Signed requests between hubs` --references--> `bye()`  [INFERRED]
   docs/FRIENDS.md → server/friends.js
-- `stepTwo()` --indirect_call--> `err()`  [INFERRED]
-  public/js/main.js → server/ai.js
+- `send()` --indirect_call--> `history()`  [INFERRED]
+  public/js/views/ai.js → server/metrics.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (69 total, 20 thin omitted)
+## Communities (76 total, 20 thin omitted)
 
 ### Community 0 - "main.js"
 Cohesion: 0.11
 Nodes (28): stopAutoShare(), mark(), appOffs, boot(), connDots, cycleTheme(), lockLaptop(), MORE (+20 more)
 
 ### Community 1 - "server/hub.js"
-Cohesion: 0.13
-Nodes (25): appendOutput(), fans(), fansByWorker, finishJob(), freshFans(), hubFetch(), JOB_COLS, lostOrRetry() (+17 more)
+Cohesion: 0.07
+Nodes (58): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toCounts(), toPercents() (+50 more)
 
 ### Community 2 - "e2e-ai.test.mjs"
 Cohesion: 0.18
 Nodes (10): anon, APP, procs, req(), SCRATCH, sess(), sleep(), TMP (+2 more)
 
 ### Community 3 - "server/files.js"
-Cohesion: 0.19
-Nodes (23): BACKUP_DIR, backupStore(), cleanName(), download(), FILES_DIR, freeName(), httpError(), list() (+15 more)
+Cohesion: 0.12
+Nodes (30): BACKUP_DIR, backupStore(), cleanName(), download(), FILES_DIR, freeName(), httpError(), list() (+22 more)
 
 ### Community 4 - "ci.yml"
 Cohesion: 0.15
@@ -127,43 +134,43 @@ Nodes (20): appAcc, ASUS_MODES, gpuAcc, history(), insertApp, insertGpu, insertS
 
 ### Community 6 - "server/ai.js"
 Cohesion: 0.14
-Nodes (30): authKey(), begin(), cfg(), chunk(), createKey(), dev(), devices, dispatch() (+22 more)
+Nodes (29): authKey(), begin(), cfg(), chunk(), createKey(), dev(), devices, dispatch() (+21 more)
 
 ### Community 7 - "tether-worker.js"
-Cohesion: 0.08
-Nodes (39): AI_KEYS, AI_MODELS, AI_PATHS, AI_SLOTS, aiEngines, aiLoop(), args, authHeaders() (+31 more)
+Cohesion: 0.07
+Nodes (49): AI_KEYS, AI_MODELS, AI_PATHS, AI_SLOTS, aiEngines, aiLoop(), args, authHeaders() (+41 more)
 
 ### Community 8 - "lib.js"
-Cohesion: 0.23
-Nodes (20): api(), ApiError, pool(), putFile(), fileIcon(), mount(), applyTab(), entryRow() (+12 more)
+Cohesion: 0.22
+Nodes (19): ApiError, pool(), putFile(), fileIcon(), mount(), applyTab(), entryRow(), go() (+11 more)
 
 ### Community 9 - "index.js"
-Cohesion: 0.10
-Nodes (26): bearerRoutes, BIG_BODY(), BODY_LIMIT, handle(), ICONS, listen(), MIME, NM (+18 more)
+Cohesion: 0.09
+Nodes (28): bearerRoutes, BIG_BODY(), BODY_LIMIT, gridWss, handle(), ICONS, listen(), MIME (+20 more)
 
 ### Community 10 - "auth.js"
-Cohesion: 0.09
-Nodes (34): allowedNetwork(), checkLocked(), clientIp(), cookie(), failures, finishReset(), globalFails, hash() (+26 more)
+Cohesion: 0.13
+Nodes (25): allowedNetwork(), checkLocked(), clientIp(), failures, finishReset(), globalFails, hash(), HELLO_ERRORS (+17 more)
 
 ### Community 11 - "e2e.test.mjs"
 Cohesion: 0.24
 Nodes (7): APP, jobDone(), procs, sleep(), TMP, up(), waitFor()
 
 ### Community 12 - "db.js"
-Cohesion: 0.17
-Nodes (11): BIND, DATA_DIR, PORT, PUBLIC_DIR, ROOT, db, getStmt, prune() (+3 more)
+Cohesion: 0.11
+Nodes (20): closeProcess(), ICON_DIR, launch(), listApps(), runPs(), runPsCommand(), BIND, DATA_DIR (+12 more)
 
 ### Community 13 - "mount"
 Cohesion: 0.36
 Nodes (12): socketUrl(), mount(), attach(), endSession(), fitNow(), newSession(), paste(), refreshSessions() (+4 more)
 
-### Community 15 - "server/apps.js"
-Cohesion: 0.25
-Nodes (9): closeProcess(), favorites(), ICON_DIR, launch(), listApps(), runPs(), runPsCommand(), setFavorite() (+1 more)
+### Community 15 - "grid.js"
+Cohesion: 0.16
+Nodes (21): session(), bins(), carry(), fail(), findBin(), freePort(), helpers, lendable() (+13 more)
 
-### Community 16 - "Tether"
-Cohesion: 0.05
-Nodes (32): Build, Tethernet apps, Things to know, Contributing, Architecture, Friends: connecting Tethernet hubs, Handshake, Invite link (+24 more)
+### Community 16 - "README.md"
+Cohesion: 0.25
+Nodes (5): Build, Tethernet apps, Things to know, Contributing, Architecture
 
 ### Community 24 - "mount"
 Cohesion: 0.19
@@ -171,27 +178,27 @@ Nodes (28): autoShareEnabled(), geoAvailable(), setAutoShare(), shareOnce(), sta
 
 ### Community 25 - "h"
 Cohesion: 0.21
-Nodes (18): icon(), gb(), mount(), codeBlock(), jobDetail(), loadJob(), refresh(), renderJobs() (+10 more)
+Nodes (19): clear(), gb(), mount(), codeBlock(), jobDetail(), loadJob(), refresh(), renderJobs() (+11 more)
 
 ### Community 26 - "mount"
 Cohesion: 0.10
-Nodes (47): loadAppIcons(), alpha(), chart(), build(), charts, css(), mq, sizeOf() (+39 more)
+Nodes (45): alpha(), chart(), build(), charts, css(), mq, sizeOf(), style (+37 more)
 
 ### Community 27 - "ref_node_fs"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (8): [port, label, ...models], seen, [port, kind, label, keyArg, ...rest], seen, APP, raw(), srv, TMP
 
 ### Community 28 - "package.json"
 Cohesion: 0.06
 Nodes (42): bin, tethernet, dependencies, leaflet@^1.9.4, lucide-static@^1.67.0, @lydell/node-pty@1.2.0-beta.18, qrcode@1.5.4, uplot@^1.6.32 (+34 more)
 
-### Community 29 - "icon"
-Cohesion: 0.22
-Nodes (24): busy(), busyNow(), clear(), clock(), toast(), mount(), filtered(), launch() (+16 more)
+### Community 29 - "api"
+Cohesion: 0.37
+Nodes (12): api(), busyNow(), clock(), mount(), friendRow(), load(), renderRequests(), viewDevices() (+4 more)
 
-### Community 30 - "server/terminal.js"
-Cohesion: 0.29
-Nodes (7): armOrphanTimer(), attach(), create(), kill(), killAll(), sessions, SHELLS
+### Community 30 - "Tethernet"
+Cohesion: 0.12
+Nodes (17): ➕ Add more computers (optional), 🏗️ Architecture, 🌀 ASUS laptops: fans and fan profiles, ⚙️ Configuration, Contents, ✨ Features, 🔌 How it works, 📄 License (+9 more)
 
 ### Community 31 - "updates"
 Cohesion: 0.29
@@ -214,36 +221,36 @@ Cohesion: 0.22
 Nodes (7): APP, M, procs, SCRATCH, sleep(), TMP, waitFor()
 
 ### Community 39 - "createDistribute"
-Cohesion: 0.22
-Nodes (14): counts(), createDistribute(), ensureAlloc(), equalSplit(), itemCount(), normalize(), renderDevices(), renderRec() (+6 more)
+Cohesion: 0.19
+Nodes (16): counts(), createDistribute(), ensureAlloc(), equalSplit(), itemCount(), loadTask(), normalize(), renderDevices() (+8 more)
 
 ### Community 40 - "server/security.js"
-Cohesion: 0.19
-Nodes (11): buckets, CSP, entryHash(), extraHosts, hostAllowed(), hostOnly(), lastHash, rateLimit() (+3 more)
+Cohesion: 0.21
+Nodes (10): buckets, CSP, entryHash(), extraHosts, hostAllowed(), hostOnly(), lastHash, recentAudit() (+2 more)
 
-### Community 41 - "ref_node_child_process"
-Cohesion: 0.13
-Nodes (11): child, env, [major, minor], root, APP, bench(), pct(), procs (+3 more)
+### Community 41 - "ref_node_path"
+Cohesion: 0.16
+Nodes (9): child, env, [major, minor], root, items, out, root, { version } (+1 more)
 
 ### Community 42 - "server/friends.js"
-Cohesion: 0.09
-Nodes (61): Signed requests between hubs, getSetting(), setSetting(), accept(), b64u(), bye(), call(), check() (+53 more)
+Cohesion: 0.18
+Nodes (39): Signed requests between hubs, accept(), b64u(), bye(), call(), check(), checkUrl(), cleanName() (+31 more)
 
 ### Community 43 - "friends.test.mjs"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (5): APP, procs, sleep(), TMP, up()
 
 ### Community 44 - "MainActivity.kt"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (3): MainActivity, WebChromeClient, WebViewClient
 
 ### Community 45 - "server/gpu.js"
 Cohesion: 0.22
 Nodes (12): computeGpu(), ENGINE_NAMES, engineName(), nvidiaSensors(), resetGpu(), smi, vendorName(), cpuTimes() (+4 more)
 
-### Community 46 - "clear"
-Cohesion: 0.23
-Nodes (21): connectQr(), openConnectDialog(), copyText(), h(), mount(), addMsg(), apply(), deviceCard() (+13 more)
+### Community 46 - "h"
+Cohesion: 0.21
+Nodes (26): connectQr(), openConnectDialog(), copyText(), h(), icon(), mount(), addMsg(), apply() (+18 more)
 
 ### Community 47 - "main.rs"
 Cohesion: 0.08
@@ -257,9 +264,9 @@ Nodes (14): ALLOW_FILE, FAN_MODES, fanStatus(), HELPER_DIR, httpError(), MODES, 
 Cohesion: 0.08
 Nodes (4): main(), reportState(), IsTailnetHost(), Proxy
 
-### Community 51 - "tasks.js"
-Cohesion: 0.17
-Nodes (22): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toCounts(), toPercents() (+14 more)
+### Community 51 - "grid.test.mjs"
+Cohesion: 0.14
+Nodes (9): cookie(), req(), req(), APP, hub, llamaless, req(), TMP (+1 more)
 
 ### Community 52 - "resources"
 Cohesion: 0.06
@@ -269,9 +276,9 @@ Nodes (30): app, security, windows, withGlobalTauri, build, frontendDist, bundle
 Cohesion: 0.14
 Nodes (14): description, devDependencies, @tauri-apps/cli@2.12.4, license, name, private, scripts, build (+6 more)
 
-### Community 55 - "lib.js"
-Cohesion: 0.16
-Nodes (13): appIcon(), append(), bytes(), initials(), store, PROVIDER, TABS, histPanel() (+5 more)
+### Community 55 - "toast"
+Cohesion: 0.14
+Nodes (23): appIcon(), loadAppIcons(), append(), busy(), bytes(), initials(), store, toast() (+15 more)
 
 ### Community 56 - "default.json"
 Cohesion: 0.33
@@ -285,37 +292,65 @@ Nodes (3): maybeOpen(), showNet(), step()
 Cohesion: 0.15
 Nodes (3): BuiltInTailscale, NetworkCallback, State
 
-### Community 66 - "requireActive"
-Cohesion: 0.27
-Nodes (11): authWorker(), cancelJob(), checkSyncKey(), createWorker(), getJob(), httpError(), requireActive(), rerunJob() (+3 more)
+### Community 66 - "location.js"
+Cohesion: 0.22
+Nodes (12): DERP, geoGet, geolocate(), geoSet, hostOf(), insert, isPublic(), latestBySource (+4 more)
 
-### Community 67 - "tiles.js"
-Cohesion: 0.28
+### Community 67 - "screenshots.mjs"
+Cohesion: 0.20
+Nodes (9): EDGE, kids, OUT, PAGES, ROOT, shoot(), sleep(), up() (+1 more)
+
+### Community 68 - "Friends: connecting Tethernet hubs"
+Cohesion: 0.22
+Nodes (8): Friends: connecting Tethernet hubs, Handshake, Invite link, Known limits, Model, Reachability, Slice 2: running work on a friend's hub (not built), What a friend can do today
+
+### Community 69 - "bench.mjs"
+Cohesion: 0.25
+Nodes (6): APP, bench(), pct(), procs, TMP, chat()
+
+### Community 70 - "Security policy"
+Cohesion: 0.40
+Nodes (4): Reporting a vulnerability, Security policy, Things you should know, What Tethernet does to protect you
+
+### Community 71 - "📱 Set up your phone"
+Cohesion: 0.67
+Nodes (3): Android: the Tethernet app (Tailscale built in), iPhone (or any phone with a browser), 📱 Set up your phone
+
+### Community 72 - "💻 Set up the PC"
+Cohesion: 0.67
+Nodes (3): Option A: the Tethernet app (recommended, nothing else to install), Option B: plain Node.js (any PC, no installer), 💻 Set up the PC
+
+### Community 73 - "ref_node_fs"
+Cohesion: 0.24
 Nodes (7): DIR, download(), inflight, serve(), slot(), VERSION, waiting
 
-### Community 68 - "ref_node_fs"
-Cohesion: 0.33
-Nodes (4): items, out, root, { version }
+### Community 74 - "tailscale.js"
+Cohesion: 0.31
+Nodes (9): listSessions(), summariseAgent(), devicesWithLocations(), deviceForIp(), loadStatus(), run(), selfDevice(), status() (+1 more)
+
+### Community 75 - "getSetting"
+Cohesion: 0.31
+Nodes (9): favorites(), setFavorite(), hasPasscode(), getSetting(), setSetting(), addModelDir(), err(), setLlamaDir() (+1 more)
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `tethernet/net`, `tethernet`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 386 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 415 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `h()` connect `clear` to `main.js`, `createDistribute`, `lib.js`, `mount`, `Tether`, `lib.js`, `mount`, `h`, `mount`, `icon`?**
-  _High betweenness centrality (0.207) - this node is a cross-community bridge._
+- **Why does `h()` connect `h` to `main.js`, `Friends: connecting Tethernet hubs`, `createDistribute`, `lib.js`, `mount`, `toast`, `mount`, `h`, `mount`, `api`?**
+  _High betweenness centrality (0.242) - this node is a cross-community bridge._
 - **What connects `tethernet/net`, `tethernet` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `main.js` be split into smaller, more focused modules?**
   _Cohesion score 0.11494252873563218 - nodes in this community are weakly interconnected._
-- **Why does `history()` connect `metrics.js` to `index.js`, `clear`?**
-  _High betweenness centrality (0.189) - this node is a cross-community bridge._
+- **Why does `history()` connect `metrics.js` to `index.js`, `h`?**
+  _High betweenness centrality (0.233) - this node is a cross-community bridge._
 - **Should `server/hub.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.12807881773399016 - nodes in this community are weakly interconnected._
-- **Why does `send()` connect `clear` to `metrics.js`?**
-  _High betweenness centrality (0.189) - this node is a cross-community bridge._
-- **Should `metrics.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09486166007905138 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06746031746031746 - nodes in this community are weakly interconnected._
+- **Why does `send()` connect `h` to `metrics.js`?**
+  _High betweenness centrality (0.233) - this node is a cross-community bridge._
+- **Should `server/files.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.11522048364153627 - nodes in this community are weakly interconnected._

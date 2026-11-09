@@ -18,9 +18,10 @@ import * as ai from './ai.js';
 import * as friends from './friends.js';
 import * as power from './power.js';
 import * as tiles from './tiles.js';
+import * as grid from './grid.js';
 import QRCode from 'qrcode';
 import { spawn } from 'node:child_process';
-import { startLocalWorker, stopLocalWorker } from './localworker.js';
+import { startLocalWorker, stopLocalWorker, restartLocalWorker } from './localworker.js';
 
 // ---------- static files ----------
 
@@ -205,6 +206,15 @@ const routes = {
   'POST /api/ai/model': async (req, res, b) => { ai.setModelEnabled(String(b.id), String(b.model), !!b.enabled); return { ok: true }; },
   'POST /api/ai/keys': async (req, res, b) => ai.createKey(b.name),
   'POST /api/ai/keys/revoke': async (req, res, b) => { ai.revokeKey(String(b.id)); return { ok: true }; },
+  'GET /api/grid': async () => grid.view(),
+  'POST /api/grid/llama': async (req, res, b) => { const dir = grid.setLlamaDir(b.dir); audit('session', 'grid llama.cpp folder set', dir || '(PATH)', auth.clientIp(req)); restartLocalWorker(); return grid.view(); },
+  'POST /api/grid/folder': async (req, res, b) => { grid.addModelDir(b.dir); return grid.view(); },
+  'POST /api/grid/start': async (req, res, b) => {
+    const v = grid.start({ model: String(b.model || ''), devices: b.devices, ctx: b.ctx });
+    audit('session', 'grid model started', `${v.session.model} on ${v.session.members.map((m) => m.name).join(', ') || 'the hub only'}`, auth.clientIp(req));
+    return v;
+  },
+  'POST /api/grid/stop': async (req) => { grid.stop(); audit('session', 'grid model stopped', null, auth.clientIp(req)); return grid.view(); },
 
   'POST /api/hub/workers/benchmark': async (req, res, b) => { hub.requestBenchmark(String(b.id)); return { ok: true }; },
 
@@ -268,7 +278,11 @@ const rawRoutes = {
 
 // Called by workers and standby hubs with a bearer token instead of a browser session.
 const bearerRoutes = {
-  'POST /api/worker/poll': async (req, res, b) => { const w = hub.authWorker(req); ai.report(w, b.info); hub.setFans(w.id, b.info?.fans); return hub.poll(w, b); },
+  'POST /api/worker/poll': async (req, res, b) => {
+    const w = hub.authWorker(req);
+    ai.report(w, b.info); hub.setFans(w.id, b.info?.fans); grid.report(w, b.info?.grid);
+    return { ...hub.poll(w, b), grid: grid.instruction(w) };
+  },
   'POST /api/worker/ai/next': async (req) => ai.next(hub.authWorker(req)),
   'POST /api/worker/ai/begin': async (req, res, b) => ai.begin(hub.authWorker(req), b),
   'POST /api/worker/ai/chunk': async (req, res, b) => ai.chunk(hub.authWorker(req), b),
@@ -377,10 +391,21 @@ async function handle(req, res) {
 // ---------- sockets ----------
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
+const gridWss = new WebSocketServer({ noServer: true, maxPayload: 16 << 20 });
 
 function onUpgrade(req, socket, head) {
   socket.on('error', () => {});
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/ws/grid') {
+    // A helper device's worker, lending memory to the grid model: authenticated by its worker token, not a session.
+    let w = null;
+    try { if (auth.allowedNetwork(req) && hostAllowed(req)) { hub.requireActive(); w = hub.authWorker(req); } } catch {}
+    if (!w || !grid.accepts(w, url.searchParams.get('session'))) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      return socket.destroy();
+    }
+    return gridWss.handleUpgrade(req, socket, head, (ws) => grid.addSpare(w, ws));
+  }
   if (!auth.allowedNetwork(req) || !hostAllowed(req) || !auth.sameOrigin(req) || !auth.session(req)) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
     return socket.destroy();
@@ -451,6 +476,6 @@ setInterval(refreshLocations, 15 * 60_000);
 
 if (!auth.hasPasscode()) console.log(`\nFirst run: open http://localhost:${PORT} on this laptop to set a passcode.\n`);
 
-function shutdown(code = 0) { stopSampler(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
+function shutdown(code = 0) { stopSampler(); grid.shutdown(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
