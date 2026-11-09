@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The local start page only. Once the hub page is open, it gets no access to the app.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

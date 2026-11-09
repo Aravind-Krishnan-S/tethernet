@@ -1,0 +1,10 @@
+node_modules/
+data/
+dist/
+
+# Local and generated
+.claude/
+graphify-out/cache/
+*.log
+*.tmp
+apps/android/.kotlin/

@@ -1,0 +1,56 @@
+{
+  "name": "tethernet",
+  "version": "0.2.0",
+  "description": "Monitor and control this laptop from your other devices over Tailscale.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch-path=server server/index.js",
+    "test": "node test/run.mjs",
+    "test:core": "node test/e2e.test.mjs",
+    "test:ai": "node test/e2e-ai.test.mjs",
+    "test:providers": "node test/e2e-providers.test.mjs",
+    "test:security": "node test/security.test.mjs",
+    "audit": "npm audit --omit=dev",
+    "bench": "node test/bench.mjs",
+    "pack:zip": "node scripts/make-zip.mjs",
+    "test:friends": "node test/friends.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@lydell/node-pty": "1.2.0-beta.18",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "leaflet": "^1.9.4",
+    "lucide-static": "^1.67.0",
+    "qrcode": "1.5.4",
+    "uplot": "^1.6.32",
+    "ws": "^8.22.1"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "tailscale",
+    "monitoring",
+    "local-ai",
+    "ollama",
+    "distributed-computing"
+  ],
+  "files": [
+    "server",
+    "public",
+    "worker",
+    "scripts",
+    "LICENSE",
+    "NOTICE",
+    "bin",
+    "start.bat",
+    "autostart.bat"
+  ],
+  "private": true,
+  "bin": {
+    "tethernet": "bin/tethernet.js"
+  }
+}
