@@ -137,8 +137,8 @@ Google, Microsoft, GitHub or an email).
 
 ### Option A: the Tethernet app (recommended, nothing else to install)
 
-1. **Download** `Tethernet_x64-setup.exe` from the [Releases](https://github.com/Aravind-Krishnan-S/tethernet/releases)
-   page (or [build it yourself](apps/README.md)).
+1. **Download** `Tethernet_<version>_x64-setup.exe` from the [latest release](https://github.com/Aravind-Krishnan-S/tethernet/releases/latest)
+   (or [build it yourself](apps/README.md)).
 2. **Run it.** It installs for your user only; no administrator rights are needed.
    > Windows may say *"Windows protected your PC"* because the installer isn't code-signed yet. Click
    > **More info › Run anyway**. (On PCs with **Smart App Control** turned on, unsigned apps are blocked entirely;
@@ -160,7 +160,8 @@ For PCs that block unsigned apps, or if you prefer to see exactly what runs:
 
 1. Install [Node.js](https://nodejs.org) 22.13 or newer, and the [Tailscale app](https://tailscale.com/download).
    Sign in to Tailscale.
-2. Download this repository (green **Code › Download ZIP**) and unzip it.
+2. Download `tethernet-<version>-node.zip` from the [latest release](https://github.com/Aravind-Krishnan-S/tethernet/releases/latest) (or this repository's green
+   **Code › Download ZIP**) and unzip it.
 3. Double-click **`start.bat`**. The first run installs what it needs; leave the window open.
 4. Open **http://localhost:7777** on the PC and create a passcode.
 5. To reach it from other devices, turn on HTTPS (step 4 above), then in PowerShell run:
@@ -178,7 +179,7 @@ Developers: `npx tethernet` or `npm install && npm start` also work (see [Run fr
 
 ### Android: the Tethernet app (Tailscale built in)
 
-1. Install the Tethernet APK from the [Releases](https://github.com/Aravind-Krishnan-S/tethernet/releases) page (allow
+1. Install `Tethernet_<version>_android.apk` from the [latest release](https://github.com/Aravind-Krishnan-S/tethernet/releases/latest) (allow
    *Install unknown apps* for your browser or file manager when asked).
 2. Open **Tethernet** and tap **Sign in to Tailscale**. Use the **same account** as the PC.
 3. On the PC, click **Open on phone** (bottom of the sidebar) and **scan the QR code** with your phone's camera. Choose
