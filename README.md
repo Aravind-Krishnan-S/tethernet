@@ -1,131 +1,450 @@
+<div align="center">
+
+<img src="public/mark.svg" width="72" alt="Tethernet logo">
+
 # Tethernet
 
-Monitor and control this Windows laptop from your phone or other computers over Tailscale.
+**Your own private dashboard for all your devices.** See and control your PC from your phone, move files, split
+heavy work across your computers, and share the AI models running on one device with all the others, over a
+private network that only your devices can join.
 
-- **Live** — CPU, memory, network, disk, battery and every GPU (NVIDIA and integrated: per-engine load, VRAM / shared memory, and NVIDIA temperature, power and clock) every 2 s, plus which apps and processes are using them (close or end a process).
-- **History** — 1 h to 30 days of the same metrics, including per-app GPU use. Drag across a chart or tap a moment to see which apps were busy then.
-- **Apps** — launch anything in the Start menu (desktop and Store apps), star favorites, close open windows.
-- **Terminal** — PowerShell or Command Prompt in the browser. Sessions survive a phone going to sleep; a key bar adds Esc, Tab, Ctrl and arrows on phones.
-- **Devices** — every device on your tailnet with online state, IPs and a map. Locations come from browser GPS, Windows Location Services, IP lookup (ip-api.com) and, as a last resort, the nearest Tailscale relay.
-- **Lock laptop** — one tap, from any screen.
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Node.js 22.13+](https://img.shields.io/badge/node-%E2%89%A522.13-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Windows](https://img.shields.io/badge/hub-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)](#-set-up-the-pc)
+[![Android](https://img.shields.io/badge/app-Android%208%2B-3DDC84?logo=android&logoColor=white)](#-set-up-your-phone)
+[![Tailscale](https://img.shields.io/badge/network-Tailscale-242424?logo=tailscale&logoColor=white)](https://tailscale.com)
+[![Tests](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml/badge.svg)](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml)
+[![Self-hosted](https://img.shields.io/badge/cloud-none%2C%20self--hosted-8A2BE2)](#-security-and-privacy)
 
-- **Files** — browse the laptop's Tethernet Files, Downloads, Documents, Desktop and Pictures folders; upload (drag and drop on desktop), download with resume, rename, make folders. Delete moves to a trash kept 14 days.
-- **Back up this device** — choose photos, videos or files on your phone; only ones the laptop doesn't already have are sent (matched by name, size and date, and identical bytes are stored once). Lands in `data/backups/<device>/<year-month>/`. Browsers can't back up in the background, so this is a button you press, not an automatic sync.
-- **Hub** — run commands on any device that has a worker. Pick a device, or let whichever is free first take it. Output streams back live; jobs can be stopped, re-run and have time limits. This laptop is a worker automatically.
+<img src="docs/images/live.png" width="78%" alt="Live view on a laptop"> <img src="docs/images/phone-live.png" width="19%" alt="Live view on a phone">
 
-## Power and cooling modes
+<sub>Screenshots from a real setup; device names, addresses and places are blurred.</sub>
 
-Tap **Change** next to the chips on **Live** to switch the Windows **power mode** and **power plan** (no administrator rights needed). The **ASUS fan profile** (Silent, Performance, Turbo) can be switched too, but only after you allow it: ASUS only lets administrators change it, so Tethernet asks Windows for permission once to install the fan helper with `-AllowFanMode`. The helper accepts only those three words. You can leave this off and use Armoury Crate instead.
+</div>
 
-The top of **Live** shows chips for the laptop's **power source** (plugged in or on battery), the Windows **power mode** (Best power efficiency, Balanced, Best performance), the active **power plan**, **battery saver** (on or off), and, on ASUS laptops, the **fan mode** from Armoury Crate (Silent, Performance, Turbo, Manual). All are read without administrator rights.
+---
 
-Two caveats: the Armoury Crate fan mode is read from the number it saves in the registry (`ThrottleModeOnAC` / `ThrottleModeOnDC`), and I **inferred** which number means which mode (2 Silent, 4 Performance, 8 Turbo, 16 Manual) rather than finding documentation. The ASUS power plan name can also disagree with it. If the chip looks wrong compared with Armoury Crate, trust Armoury Crate. These come from the laptop running the hub; other devices' workers report fans but not these modes.
+## Contents
 
-## Fan speeds
+- [What is it?](#-what-is-it) · [Features](#-features) · [How it works](#-how-it-works)
+- **Setup:** [The PC](#-set-up-the-pc) · [Your phone](#-set-up-your-phone) · [More computers](#-add-more-computers-optional) · [ASUS laptops](#-asus-laptops-fans-and-fan-profiles)
+- [Using it](#-using-it) · [Security and privacy](#-security-and-privacy) · [Troubleshooting](#-troubleshooting)
+- **For developers:** [Run from source](#-run-from-source) · [Configuration](#-configuration) · [Architecture](#-architecture) · [Project layout](#-project-layout) · [Tests](#-tests)
 
-**Live** shows this laptop's fans (one bar per fan, with RPM), and **Hub** shows each device's fans. Each device's worker checks every source it can:
+---
 
-1. **Linux:** fan sensors in `/sys/class/hwmon`.
-2. **LibreHardwareMonitor or OpenHardwareMonitor**, if it is running (they publish fans through WMI).
-3. **ASUS laptops:** Windows blocks the ASUS fan interface for normal users, so there is an optional read-only helper. In a PowerShell opened **as administrator**: `powershell -ExecutionPolicy Bypass -File scripts\install-fan-helper.ps1`. It installs a startup task that runs as SYSTEM, only reads fan speeds (never changes any fan or power setting), and keeps its script in a folder only administrators can change. Remove it with `-Remove`. It reads the same ASUS device ids that Armoury Crate and G-Helper use, but I could not run it here, so treat it as **untested on real hardware**.
+## 🧭 What is it?
 
-If nothing is readable, the Fans row says so and why, instead of showing a made-up number. Windows' own fan class (`Win32_Fan`) and NVIDIA's `nvidia-smi` report no speeds on most laptops, including this one, so they are not used (and `nvidia-smi` is avoided because polling it can keep a laptop GPU awake).
+Tethernet turns one of your computers into a **hub**. Every other device you own (your phone, a second PC, a
+tablet) can open the hub's page and see what that computer is doing and control it, from anywhere: home, work or
+mobile data.
 
-## AI sharing (Ollama, LM Studio, llama.cpp, KoboldCpp, Jan, vLLM and more)
+Nothing goes through a cloud service run by us. Your devices talk to each other directly over
+**[Tailscale](https://tailscale.com)**, a free private network (a "tailnet") that only devices signed in to your
+account can join. Tethernet's apps have Tailscale **built in**, so you don't install anything else.
 
-Tethernet doesn't run a model itself. It lets your devices **use each other's local AI engines**, in both directions.
+> **In one sentence:** install Tethernet on your PC, install the Tethernet app on your phone, sign both in to the
+> same free Tailscale account, and your phone becomes a remote control and window into your PC.
 
-- **Engines found automatically** on each device: Ollama (`OLLAMA_HOST` or port 11434), LM Studio (1234), llama.cpp's `llama-server` and LocalAI (8080), KoboldCpp (5001), Jan (1337), vLLM (8000), text-generation-webui (5000) and GPT4All (4891). Point the worker at anything else OpenAI-compatible with `--ai-url kind=http://host:port` (and `--ai-key kind=KEY` if it needs one). Install Ollama and pull a model; Tethernet notices within about 20 seconds.
-- **Two switches, both off to start.** The device's owner agrees by starting its worker with `--share-ai` (this laptop's worker does this itself). Then **AI › Sharing** has a switch per device and per model. Switching off takes effect immediately.
-- **One address for everything:** `https://<hub>/v1` speaks the OpenAI API (`/v1/models`, `/v1/chat/completions` with streaming, `/v1/embeddings`). Create an API key in **AI › Connect** and point Open WebUI, Continue, scripts, or another PC at it. Tethernet's own **Chat** tab uses it too, so your phone can chat with a model running on the laptop, and the laptop with one running on a phone.
-- **Routing:** a model shared by several devices goes to the least busy one (then the fastest recently). Pin a device with `model@device` or an `X-Tether-Device` header.
-- **Safe by design:** the device connects *out* to the hub, so nothing needs exposing. Only chat, completion and embedding calls are forwarded. Model deleting, pulling and other admin calls are never reachable. Closing the client stops the engine's generation. Keys are stored hashed.
-- Android: run the worker in Termux with `--share-ai`; it needs an engine that runs there (for example llama.cpp's server).
-- Limits: this shares *whole requests* between devices; it doesn't split one model's layers over several machines. The hub must be reachable for requests to flow, and AI settings aren't mirrored to a standby hub yet.
+---
 
-## Splitting one task across devices
+## ✨ Features
 
-**Hub › Split a task across devices** cuts one job into shares and runs each on a different device, then gathers the results in order.
+<table>
+<tr><td width="50%">
 
-- **What to split:** a range of numbers (`{start}`/`{end}`), lines of data (each device gets only its lines in a file, `{input}`), or nothing (just share the work). `{index}`, `{count}` and `{items}` are always available, and the same values are set as `TETHER_START`, `TETHER_END`, `TETHER_INPUT`, `TETHER_SHARD_INDEX`, `TETHER_SHARD_COUNT`, `TETHER_ITEMS` environment variables.
-- **Shares are percentages** you set per device (shares must add up to 100%). Whole items only; the remainder goes to the largest fractions, so no item is dropped or doubled.
-- **Recommend a split:** each device measures itself (single- and multi-core speed, memory, NVIDIA GPU and VRAM, battery, current load, latency to the hub) and the engine suggests percentages with the reasons. You pick the kind of work: CPU-heavy, GPU-heavy (only devices with an NVIDIA GPU) or memory-heavy. If you give it data, no device is asked to hold more than half its free memory. After a task finishes, Tethernet remembers how fast each device was on that command and uses it next time. Benchmarks are noisy if the device is busy; use **Re-measure** on a device.
-- **If a device drops out:** a share still waiting for an offline device is handed to the others after 30 s; a share that was running is retried once elsewhere. You can also **Retry failed shares** later.
-- Limits: data to split is capped at 5 MB per task (use ranges, or files already on the devices, for more). Tethernet divides and runs the work; your command has to be something that can process a slice on its own.
+**📈 Live monitor**: CPU, memory, network, disk, battery, fans and every GPU (NVIDIA and integrated) every 2
+seconds, with the apps and processes using them. Close or end a process from your phone.
 
-## Hub: workers and standby
+**🕓 History**: 1 hour to 30 days of the same numbers, including per-app GPU use. Tap a moment to see which apps
+were busy then.
 
-A **worker** is a small script (`worker/tether-worker.js`, no dependencies, Node 18+) that runs jobs. Windows, Mac and Linux work as-is. **Android** works through Termux (`pkg install nodejs`). **iPhones can submit and watch jobs but can't run them** — iOS doesn't allow it.
+**⚡ Power and cooling**: see and switch the Windows power mode and power plan; on ASUS laptops, also the fan
+profile (Silent / Performance / Turbo).
 
-In **Hub › Add a device**, name the device and copy the command it shows. Add `--hub` once per hub address (or comma-separated) so the worker switches to a standby on its own.
+**🧩 Apps and 🖥️ Terminal**: launch anything from the Start menu, close windows, or open a PowerShell / Command
+Prompt in the browser (with Esc, Tab, Ctrl and arrow keys on phones).
 
-**Keeping the hub up with one device on:** run Tethernet on a second computer as a **standby**:
+**📁 Files and phone backup**: browse, upload and download files on the PC; back up photos and videos from your
+phone (only new ones are sent).
 
-```bash
-TETHER_HUB_PRIMARY=https://<primary>.ts.net TETHER_HUB_KEY=<key shown in Hub> npm start
+</td><td width="50%">
+
+**🗺️ Devices**: every device on your private network with online state and a map (GPS, Windows location, or an
+estimate). One tap gives directions in Google or Apple Maps.
+
+**🧮 Hub and task splitting**: run a command on any of your devices, or split one big job across several by
+percentage. Tethernet can measure each device and recommend the split.
+
+**🤖 Shared local AI**: Ollama, LM Studio, llama.cpp, KoboldCpp, Jan, vLLM, LocalAI, GPT4All and any
+OpenAI-compatible engine on any of your devices become one OpenAI-style address (`/v1`) that every device and app
+can use.
+
+**🤝 Friends**: connect your hub to a friend's hub with a one-time link. They see nothing unless you allow it
+(off / ask me each time / always), and every look is logged.
+
+**🔒 Lock and security**: lock the PC in one tap; passcode, signed-in devices, activity log with tamper detection.
+
+</td></tr>
+</table>
+
+<details>
+<summary><b>📸 More screenshots</b></summary>
+
+| Hub: run and split work | AI: shared engines and chat |
+|---|---|
+| ![Hub](docs/images/hub.png) | ![AI](docs/images/ai.png) |
+| **Devices and map** | **Friends** |
+| ![Devices](docs/images/devices.png) | ![Friends](docs/images/friends.png) |
+| **History** | **Apps** |
+| ![History](docs/images/history.png) | ![Apps](docs/images/apps.png) |
+| **Security** | **Setup guide** |
+| ![Security](docs/images/security.png) | ![Setup guide](docs/images/setup.png) |
+
+<p align="center"><img src="docs/images/phone-devices.png" width="30%" alt="Devices on a phone"> <img src="docs/images/phone-more.png" width="30%" alt="More menu on a phone"></p>
+
+</details>
+
+---
+
+## 🔌 How it works
+
+```mermaid
+flowchart LR
+    subgraph tailnet["🔐 Your private network (Tailscale): only your devices"]
+        direction LR
+        Phone["📱 Phone<br/>Tethernet app"]
+        Laptop["💻 PC running the hub<br/>Tethernet app"]
+        PC2["🖥️ Other PC<br/>worker (optional)"]
+    end
+    Phone -- "https://your-pc.….ts.net<br/>monitor · control · files · AI chat" --> Laptop
+    Laptop -- "jobs and shares of a split task" --> PC2
+    PC2 -- "results · its AI models" --> Laptop
+    Laptop -. "map tiles only" .-> OSM[(OpenStreetMap)]
 ```
 
-The standby copies the workers, jobs and passcode every 10 s. If the primary is unreachable for about 30 s, the standby starts accepting jobs; when the primary returns it hands back what happened in between. Limits: files and phone backups stay on the device that received them (only jobs and workers are mirrored), and you open the standby's own address to use it while the primary is down.
+- The **hub** is the PC that runs Tethernet. It keeps the data (history, files, settings) and serves the web page.
+- Every device opens the hub's address, `https://<name>.<your-tailnet>.ts.net`. Tailscale encrypts everything end
+  to end and gives that address a real HTTPS certificate.
+- Other computers can run a small **worker** so the hub can send them jobs and use their AI engines.
 
-To start Tethernet at sign-in and restart it if it stops (no admin needed): `powershell -File scripts/install-autostart.ps1`. Also set Windows to never sleep while plugged in.
+---
 
-## Run it
+## 💻 Set up the PC
 
-**Windows, easiest:** download the zip, unzip it, double-click `start.bat` (needs [Node.js](https://nodejs.org) 22.13+). To start with Windows, double-click `autostart.bat` (`autostart.bat remove` undoes it). No installer and no administrator rights; the zip is plain Node code, so Windows Smart App Control does not block it.
+You need a Windows 10 or 11 PC and a free [Tailscale account](https://login.tailscale.com/start) (sign up with
+Google, Microsoft, GitHub or an email).
 
-**Any system with Node:** `npx tethernet` (data is kept in `~/.tethernet`), or from a clone:
+### Option A: the Tethernet app (recommended, nothing else to install)
+
+1. **Download** `Tethernet_x64-setup.exe` from the [Releases](https://github.com/Aravind-Krishnan-S/tethernet/releases)
+   page (or [build it yourself](apps/README.md)).
+2. **Run it.** It installs for your user only; no administrator rights are needed.
+   > Windows may say *"Windows protected your PC"* because the installer isn't code-signed yet. Click
+   > **More info › Run anyway**. (On PCs with **Smart App Control** turned on, unsigned apps are blocked entirely;
+   > use Option B on those.)
+3. Tethernet opens and shows two steps:
+   - **Private network (Tailscale)**: click **Sign in to Tailscale**, sign in in your browser, and approve.
+   - **Hub**: starts on its own.
+4. **Turn on HTTPS once** for your network: open the [Tailscale admin › DNS](https://login.tailscale.com/admin/dns)
+   page, find **HTTPS Certificates**, and click **Enable**. (Phones need HTTPS to share their location.)
+5. Tethernet opens its main page. The first time, **create a passcode** (10+ characters; a few random words work
+   well). Every other device asks for it once.
+
+Tethernet now lives in the system tray (bottom-right, near the clock) and **starts with Windows**. Closing the window
+keeps it running; right-click the tray icon for *Open*, *Sign in to Tailscale*, *Start with Windows* and *Quit*.
+
+### Option B: plain Node.js (any PC, no installer)
+
+For PCs that block unsigned apps, or if you prefer to see exactly what runs:
+
+1. Install [Node.js](https://nodejs.org) 22.13 or newer, and the [Tailscale app](https://tailscale.com/download).
+   Sign in to Tailscale.
+2. Download this repository (green **Code › Download ZIP**) and unzip it.
+3. Double-click **`start.bat`**. The first run installs what it needs; leave the window open.
+4. Open **http://localhost:7777** on the PC and create a passcode.
+5. To reach it from other devices, turn on HTTPS (step 4 above), then in PowerShell run:
+   ```bash
+   tailscale serve --bg 7777
+   ```
+6. Optional: double-click **`autostart.bat`** to start Tethernet when you sign in to Windows
+   (`autostart.bat remove` undoes it).
+
+Developers: `npx tethernet` or `npm install && npm start` also work (see [Run from source](#-run-from-source)).
+
+---
+
+## 📱 Set up your phone
+
+### Android: the Tethernet app (Tailscale built in)
+
+1. Install the Tethernet APK from the [Releases](https://github.com/Aravind-Krishnan-S/tethernet/releases) page (allow
+   *Install unknown apps* for your browser or file manager when asked).
+2. Open **Tethernet** and tap **Sign in to Tailscale**. Use the **same account** as the PC.
+3. On the PC, click **Open on phone** (bottom of the sidebar) and **scan the QR code** with your phone's camera. Choose
+   *Open with Tethernet*. Or type the address it shows.
+4. Enter your passcode. Done.
+
+> Already use the Tailscale app on your phone? That works too: on the app's address screen, tap **Use the Tailscale
+> app instead**.
+
+### iPhone (or any phone with a browser)
+
+1. Install the [Tailscale app](https://tailscale.com/download) and sign in with the same account. Turn it on.
+2. On the PC, click **Open on phone** and scan the QR code with the camera. The page opens in Safari.
+3. Enter your passcode. Tip: **Share › Add to Home Screen** makes it open like an app.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant PC as PC (Tethernet)
+    participant TS as Tailscale (your account)
+    participant Phone as Phone (Tethernet app)
+    You->>PC: Install, sign in to Tailscale, set passcode
+    PC->>TS: joins your private network
+    You->>Phone: Install, sign in to the same account
+    Phone->>TS: joins your private network
+    You->>Phone: Scan "Open on phone" QR code
+    Phone->>PC: https://your-pc.….ts.net (encrypted, private)
+    PC-->>Phone: Sign-in page → your dashboard
+```
+
+---
+
+## ➕ Add more computers (optional)
+
+To run jobs on, split work with, or use the AI models of another computer:
+
+1. On the hub, open **Hub › Add a device**, give it a name, and copy the command shown.
+2. On the other computer (Windows, Mac, Linux; Android through [Termux](https://termux.dev)), install Node.js 18+
+   and Tailscale, then run the copied command. It looks like:
+   ```bash
+   node tether-worker.js --hub https://your-pc.tailxxxx.ts.net --token tw_…
+   ```
+3. The device appears under **Hub**. Run a job on it, or **Split a task across devices**.
+
+A worker is a single file with no dependencies. iPhones can submit and watch jobs but can't run them (iOS doesn't
+allow background programs).
+
+---
+
+## 🌀 ASUS laptops: fans and fan profiles
+
+Tethernet was built on an ASUS ROG laptop and has extra support for ASUS hardware. **None of it is required:**
+everything else works on any Windows PC, and the ASUS parts simply stay hidden or read-only elsewhere.
+
+| What | On ASUS laptops | On other PCs |
+|---|---|---|
+| **Fan mode chip** (Live) | Read from Armoury Crate's saved setting, no admin needed | Hidden |
+| **Fan speeds** (Live, Hub) | Optional admin helper reads the ASUS ACPI interface (the same one Armoury Crate and G-Helper use) | Linux `/sys/class/hwmon`, or [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) if it's running; otherwise "not available" |
+| **Fan profile switch** (Silent / Performance / Turbo) | Optional, only if you allow it (see below) | Not available |
+| **Power mode and plan** | Works (ASUS names its plans after the fan mode) | Works |
+
+**Fan helper (optional, needs administrator once).** Windows only lets administrators talk to the ASUS fan interface,
+so Tethernet uses a tiny separate helper that runs as SYSTEM:
+
+```powershell
+# in PowerShell opened "as administrator", inside the Tethernet folder
+powershell -ExecutionPolicy Bypass -File scripts\install-fan-helper.ps1                 # read fan speeds only
+powershell -ExecutionPolicy Bypass -File scripts\install-fan-helper.ps1 -AllowFanMode   # also allow switching the fan profile
+powershell -ExecutionPolicy Bypass -File scripts\install-fan-helper.ps1 -Remove         # undo everything
+```
+
+Or, on the PC itself, open **Live › Change › Allow fan control…**: Tethernet explains why and asks Windows for
+permission. The helper's script lives in a folder only administrators can change, it accepts exactly three words
+(`silent`, `balanced`, `turbo`) and ignores anything else, and Tethernet itself always runs as a normal user.
+
+**Known limits:** the fan-mode *names* are inferred from the number Armoury Crate saves (2 Silent, 4 Performance,
+8 Turbo, 16 Manual); unknown numbers show as "Mode N". If the chip disagrees with Armoury Crate, trust Armoury
+Crate. Armoury Crate also uses local port 7778, which is why the app picks its own ports. The fan helper has been
+tested on one ROG model only.
+
+---
+
+## 🧑‍💻 Using it
+
+| Where | What you can do |
+|---|---|
+| **Live** | Watch the PC; close apps or end processes; **Change** power mode, plan and fan profile; lock the PC |
+| **Files** | Browse Tethernet Files, Downloads, Documents, Desktop, Pictures; upload / download / rename; **Back up this device** from a phone |
+| **Hub** | **Run a job** on one device, or **Split a task**: by a range of numbers (`{start}`/`{end}`), by lines of data (`{input}`), or just copies (`{index}` / `{count}`). **Recommend** suggests percentages from each device's measured speed |
+| **AI** | Chat with any model on any device; create API keys so apps like Open WebUI or Continue can use `https://your-pc…/v1` |
+| **Devices** | Map and list of your devices; share your phone's GPS; directions |
+| **Friends** | Invite a friend's hub; choose what they may see; check the connection |
+| **Security** | Signed-in devices (sign them out), activity log, privacy switches |
+| **Setup guide** | HTTPS for phones, the **Open on phone** QR code, and what to do if Windows blocks an AI engine |
+
+<details>
+<summary><b>Example: split a job across your PCs (model training, rendering, batch work)</b></summary>
+
+- **Independent pieces** (hyperparameter sweeps, cross-validation folds, rendering frames, processing files):
+  `python train.py --fold {index} --folds {count}`. Each device gets its own `{index}`.
+- **A range of numbers:** `python render.py --from {start} --to {end}` with *What to split: a range* 0–1000.
+- **One model trained across machines (PyTorch):**
+  `torchrun --nnodes={count} --node_rank={index} --master_addr=<hub's Tailscale IP> --master_port=29500 train.py`
+  with the `gloo` backend. All shares must start together, and each device needs Python, PyTorch, the script and
+  the data.
+
+If a device drops out, its waiting share moves to the others after 30 s and a running share is retried once
+elsewhere.
+</details>
+
+<details>
+<summary><b>Example: use your PC's AI models from any app</b></summary>
+
+1. Install [Ollama](https://ollama.com) (or LM Studio, etc.) on any device with a worker, and pull a model.
+2. In **AI › Connect**, create an API key.
+3. Point your app at `https://your-pc.tailxxxx.ts.net/v1` with that key. Requests go to the least busy device that
+   has the model; add `@device` to the model name to pin one.
+</details>
+
+---
+
+## 🔒 Security and privacy
+
+- **Private by design:** Tethernet answers only this computer and devices on your tailnet; there's no Tethernet
+  cloud and no account with us. The only outside service it contacts is OpenStreetMap for map tiles (through the hub,
+  cached) and, only if you turn it on, an IP-location lookup.
+- **Passcode:** created on the PC itself, 10+ characters, stored as an scrypt hash. Wrong guesses are slowed down per
+  device and overall. Sessions expire after 7 idle days or 30 days.
+- **Forgot it?** On the PC, open Tethernet, choose **Forgot passcode?**, and confirm with Windows Hello.
+- **Activity log:** sign-ins, passcode changes, things that run or launch, friend requests. Each entry is linked to
+  the one before it, so an edited or deleted entry is flagged.
+- **Friends** see nothing by default; requests between hubs are signed with each hub's own key.
+- Treat the passcode like your Windows password: whoever has it, on your tailnet, can run commands on the PC.
+- Only install Tethernet on devices you own or are allowed to manage. See [SECURITY.md](SECURITY.md) to report a
+  problem.
+
+---
+
+## 🛠️ Troubleshooting
+
+<details>
+<summary><b>"Windows protected your PC" / the installer or an AI engine is blocked</b></summary>
+
+The installer isn't code-signed yet. Click **More info › Run anyway**. If **Smart App Control** is on, Windows blocks
+unsigned programs completely: use [Option B](#option-b-plain-nodejs-any-pc-no-installer) (Node.js is signed, so it
+runs). For AI engines, prefer signed ones like Ollama or LM Studio; **Setup guide** explains the choices.
+</details>
+
+<details>
+<summary><b>My phone can't open the address</b></summary>
+
+- Both devices must be signed in to the **same** Tailscale account, with Tailscale on (or the Tethernet app's
+  built-in Tailscale signed in).
+- HTTPS certificates must be enabled for your tailnet (Tailscale admin › DNS).
+- The PC must be awake. Set Windows to never sleep while plugged in if you want it always reachable.
+</details>
+
+<details>
+<summary><b>"Port 7777 is already in use"</b></summary>
+
+Another copy of Tethernet (or `npm start`) is running. Quit one of them, or set `TETHERNET_PORT` (app) /
+`TETHER_PORT` (Node) to another port.
+</details>
+
+<details>
+<summary><b>The map is blank or shows "Access blocked"</b></summary>
+
+Tiles are fetched by the hub, which needs internet access. Restart Tethernet after updating; old versions loaded
+tiles directly and OpenStreetMap blocked them.
+</details>
+
+<details>
+<summary><b>Fans show "not available"</b></summary>
+
+Windows hides fan speeds on most laptops. On ASUS, install the [fan helper](#-asus-laptops-fans-and-fan-profiles);
+elsewhere, run LibreHardwareMonitor.
+</details>
+
+---
+
+## 🧪 Run from source
 
 ```bash
+git clone https://github.com/Aravind-Krishnan-S/tethernet.git
+cd tethernet
 npm install
-npm start
+npm start            # http://localhost:7777
+npm test             # all test suites
+npm run bench        # performance benchmark
+npm run pack:zip     # dist/tethernet-<version>.zip
 ```
 
-Then, **on the laptop**, open http://localhost:7777 and create a passcode. Every other device asks for it once.
+Requires Node.js 22.13+ (uses `node:sqlite`). Building the Windows and Android apps (Rust, Go, JDK 17, Android SDK
+and NDK) is described in [apps/README.md](apps/README.md).
 
-## Reach it from your phone (HTTPS, needed for GPS)
-
-Turn on HTTPS certificates for your tailnet (Tailscale admin console › DNS › HTTPS Certificates), then run on the laptop:
-
-```bash
-tailscale serve --bg 7777
-```
-
-Open `https://<laptop>.<tailnet>.ts.net` on your phone. On iPhone, Share › Add to Home Screen makes it open like an app.
-
-`tailscale serve --bg` persists across reboots; `tailscale serve reset` turns it off.
-
-## Friends
-
-Connect your hub to a friend's hub under **Friends**. Share your hub machine with them in Tailscale, create a one-time invite link, and they paste it into their Tethernet. Friends see nothing by default; for each friend you choose whether they may see your devices (names, type, online status): **Off**, **Ask me each time** or **Always allow**. Every request and every look is recorded in **Security › Activity log**, whose entries are hash-chained so an edited or removed entry shows up. Design and limits: [docs/FRIENDS.md](docs/FRIENDS.md).
-
-## Apps
-
-Windows and Android apps with Tailscale built in live in [`apps/`](apps/README.md). Both are unsigned for now.
-
-## Settings
+## ⚙️ Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TETHER_PORT` | `7777` | Port to listen on |
-| `TETHER_BIND` | `127.0.0.1` | Comma list of addresses. Add `tailscale` to also listen on the Tailscale IP over plain HTTP (no GPS from browsers then). |
-| `TETHER_DATA` | `./data` | Database, app icons |
+| `TETHER_PORT` | `7777` | Port the hub listens on |
+| `TETHER_BIND` | `127.0.0.1` | Comma list of addresses; add `tailscale` to also listen on the Tailscale IP over plain HTTP |
+| `TETHER_DATA` | `./data` | Database, files, backups, icons, map-tile cache |
+| `TETHER_ALLOWED_HOSTS` | | Extra host names to accept (besides localhost and `*.ts.net`) |
+| `TETHER_TILE_URL` | OpenStreetMap | Tile server, e.g. `https://tiles.example.com/{z}/{x}/{y}.png` |
+| `TETHER_PUBLIC_URL` | Tailscale name | Address other hubs use to reach this one (friends) |
+| `TETHER_HUB_PRIMARY`, `TETHER_HUB_KEY` | | Run as a **standby** that takes over if the primary hub goes offline |
+| `TETHER_RATE_LIMIT` | `6000` | API requests per minute per address |
+| `TETHERNET_PORT` | `7777` | Port used by the Windows app |
 
-## Security
+## 🏗️ Architecture
 
-- Only loopback and Tailscale addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) are answered.
-- The passcode can only be created from the laptop itself. Sessions are HttpOnly, SameSite=Strict cookies; state changes and sockets check Origin. Five wrong passcodes lock that device out with a growing delay, and a global brake stops guessing spread over many devices. Passcodes need 10+ characters and are hashed with scrypt. Sessions expire after 7 idle days or 30 days total; see and revoke them under **More › Security**, which also shows an activity log. Requests with an unrecognised `Host` header are refused (DNS-rebinding defence) and a strict Content-Security-Policy is sent. Set `TETHER_ALLOWED_HOSTS` if you reach Tethernet by a custom name. IP-based location estimates are off until you enable them in Security. See [SECURITY.md](SECURITY.md).
-- Forgot the passcode? On the laptop, open http://localhost:7777, choose **Forgot passcode?** and confirm with Windows Hello (your PIN, fingerprint or face). Setting a new one signs every other device out.
-- Anyone with the passcode and a device on your tailnet has a shell on this laptop. Treat it like your Windows password.
-- NVIDIA temperature/power come from `nvidia-smi`, which is only asked while the GPU is already awake, so polling never keeps a sleeping laptop GPU from saving battery.
+```mermaid
+flowchart TB
+    subgraph app["Tethernet for Windows (Tauri)"]
+        UI["Window + tray<br/>(WebView2)"]
+        NET["tethernet-net<br/>(Go, Tailscale tsnet)"]
+        HUB["Hub (Node.js)<br/>server/index.js"]
+    end
+    UI -- "http://localhost:7777" --> HUB
+    NET -- "https://name.ts.net → 127.0.0.1:7777<br/>+ caller identity" --> HUB
+    HUB -- "/status: devices" --> NET
+    HUB -- "outgoing calls (CONNECT proxy)" --> NET
+    HUB --- DB[("SQLite<br/>tether.db")]
+    HUB --- PS["PowerShell samplers<br/>CPU · GPU · power · apps"]
+    HUB --- FAN["ASUS fan helper<br/>(optional, SYSTEM)"]
+    W["Workers<br/>tether-worker.js"] -- "long-poll jobs / AI requests" --> NET
+    F["Friends' hubs"] -- "Ed25519-signed requests" --> NET
+```
 
-## Data
+- **Server** (`server/`): plain Node.js, no framework. HTTP + WebSocket; SQLite through `node:sqlite`; Windows data via
+  long-running PowerShell samplers.
+- **Web app** (`public/`): vanilla JavaScript modules, no build step; uPlot charts, Leaflet map, xterm.js terminal.
+- **Worker** (`worker/tether-worker.js`): one dependency-free file. Runs jobs, measures the device, bridges local AI
+  engines to the hub.
+- **Apps** (`apps/`): Windows = Tauri shell + bundled Node.js + a Go sidecar with Tailscale's `tsnet`; Android =
+  Kotlin WebView + the same Go code as a gomobile library, with the WebView routed through it.
 
-Everything stays in `data/tether.db` (SQLite): 10 s metric samples and per-minute app usage for 30 days, locations for 90 days.
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/FRIENDS.md](docs/FRIENDS.md) ·
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md) · [docs/REVIEW.md](docs/REVIEW.md)
 
-## Intended use
+## 🗂️ Project layout
 
-Tethernet is for computers and phones **you own and control**. Do not install it on, or track, anyone else's device without their knowledge and consent; that can be illegal. It is provided as-is, without warranty (see the license). Tethernet is not affiliated with or endorsed by Tailscale, OpenStreetMap, Ollama, or any engine it works with.
+```
+server/        hub: HTTP API, auth, metrics, hub/jobs, AI gateway, friends, power, tiles (+ ps/ PowerShell)
+public/        web app (index.html, js/views/*, css)
+worker/        tether-worker.js (runs on other devices)
+apps/          windows/ (Tauri), android/ (Kotlin), net/ (Go: Tailscale sidecar and mobile library)
+scripts/       autostart, ASUS fan helper, zip packaging, README screenshots
+test/          end-to-end and security suites (+ mock AI providers)
+docs/          architecture, friends design, benchmarks, review notes, images
+```
 
-## Development and license
+## ✅ Tests
 
-`npm test` runs the security, hub, AI-gateway and provider suites. See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Licensed under [Apache-2.0](LICENSE). Tethernet currently targets Windows for monitoring; the hub, worker and AI gateway are cross-platform (Node 18+).
+`npm test` starts throwaway hubs on ports 7790–7796 with temporary data and runs five suites: **security** (Host
+checks, CSRF, rate limits, passcode rules), **core** (files, jobs, task splitting, standby failover), **AI gateway**,
+**AI providers** (mock Ollama / OpenAI-compatible engines) and **friends** (invites, signatures, permissions, audit
+chain). CI runs them on every push.
+
+---
+
+## 📄 License
+
+[Apache-2.0](LICENSE): free to use, change and share, with credit. Bundled components keep their own licenses
+([NOTICE](NOTICE)). Tethernet is not affiliated with Tailscale, OpenStreetMap, ASUS, Ollama or any engine it works
+with.
+
+<sub>Built with care for people who own more than one device. Contributions welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).</sub>

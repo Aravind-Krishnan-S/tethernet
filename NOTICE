@@ -1,5 +1,12 @@
 Tethernet
-Copyright 2026 The Tethernet contributors
+Copyright 2026 Aravind Krishnan S and the Tethernet contributors
 
-Licensed under the Apache License, Version 2.0. Bundled third-party components keep their own licenses
-(ws, node-pty, xterm.js, Leaflet, uPlot, Lucide icons). Map tiles are © OpenStreetMap contributors.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components keep their own licenses:
+- Tailscale tsnet library (BSD-3-Clause), built into the Windows and Android apps
+- Node.js (MIT), bundled with the Windows app (see node/LICENSE in the installed app)
+- Tauri (Apache-2.0 / MIT), WebView2 runtime (Microsoft)
+- ws, node-pty, xterm.js, Leaflet, uPlot, Lucide icons, qrcode (MIT / ISC / BSD-2-Clause)
+- AndroidX WebKit (Apache-2.0), gomobile (BSD-3-Clause)
+Map tiles © OpenStreetMap contributors (ODbL).
