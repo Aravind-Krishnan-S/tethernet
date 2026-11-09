@@ -1,0 +1,17 @@
+{
+  "name": "tethernet-windows",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Tethernet for Windows: runs the hub with Tailscale built in, in the tray.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "net": "cd ../net && go build -trimpath -ldflags \"-s -w\" -o ../windows/src-tauri/binaries/tethernet-net-x86_64-pc-windows-msvc.exe .",
+    "icons": "tauri icon ../../public/mark.svg",
+    "dev": "tauri dev",
+    "build": "npm run node && npm run net && tauri build",
+    "node": "node -e \"const fs=require('fs');fs.mkdirSync('src-tauri/node',{recursive:true});fs.copyFileSync(process.execPath,'src-tauri/node/node.exe')\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}

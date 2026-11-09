@@ -1,0 +1,8 @@
+# Build outputs (rebuild with the steps in README.md)
+windows/node_modules/
+windows/src-tauri/target/
+windows/src-tauri/gen/
+windows/src-tauri/binaries/
+net/*.exe
+android/app/libs/*.aar
+windows/src-tauri/node/

@@ -1,0 +1,5 @@
+Tethernet
+Copyright 2026 The Tethernet contributors
+
+Licensed under the Apache License, Version 2.0. Bundled third-party components keep their own licenses
+(ws, node-pty, xterm.js, Leaflet, uPlot, Lucide icons). Map tiles are © OpenStreetMap contributors.
