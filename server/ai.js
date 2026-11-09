@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting } from './db.js';
 import { requireActive, workers } from './hub.js';
+import * as grid from './grid.js';
 
 const err = (status, message, type = 'invalid_request_error') => Object.assign(new Error(message), { status, aiType: type });
 const now = () => Date.now();
@@ -70,7 +71,10 @@ function pool() {
 }
 
 export function models() {
-  return [...pool()].map(([id, devs]) => ({ id, object: 'model', created: 0, owned_by: 'tether', tether_type: devs[0].type || 'chat', tether_devices: devs.map((d) => d.name) }));
+  const list = [...pool()].map(([id, devs]) => ({ id, object: 'model', created: 0, owned_by: 'tether', tether_type: devs[0].type || 'chat', tether_devices: devs.map((d) => d.name) }));
+  const g = grid.servedModel();
+  if (g) list.unshift({ id: g, object: 'model', created: 0, owned_by: 'tether', tether_type: 'chat', tether_devices: ['grid'] });
+  return list;
 }
 
 /** Least busy device first; among equals, the one that has been answering fastest. */
@@ -105,7 +109,7 @@ function openai(res, status, message, type = 'invalid_request_error') {
 function logUsage(client, cand, model, started, status, bytes) {
   const ms = now() - started;
   try { db.prepare('INSERT INTO ai_usage VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(now(), client, cand.worker, cand.name, model, ms, status, bytes); } catch {}
-  if (status >= 200 && status < 300) { const d = dev(cand.worker); d.served++; d.totalMs += ms; }
+  if (status >= 200 && status < 300 && cand.worker !== 'grid') { const d = dev(cand.worker); d.served++; d.totalMs += ms; }
 }
 
 /** Sends the request to one device and waits for it to start answering. Resolves the job, or null if it didn't. */
@@ -141,6 +145,19 @@ export async function proxy(req, res, path, { client }) {
   pin = pin || String(req.headers['x-tether-device'] || '').toLowerCase() || null;
 
   try { requireActive(); } catch (e) { return openai(res, 503, e.message, 'server_error'); }
+  if (model === grid.servedModel()) {
+    // The model spread over several devices: llama-server on this hub answers it.
+    const started = now(), cand = { worker: 'grid', name: 'grid' };
+    try {
+      const r = await grid.forward(res, path, JSON.stringify({ ...body, model }));
+      logUsage(client, cand, model, started, r.status, r.bytes);
+    } catch (e) {
+      logUsage(client, cand, model, started, 502, 0);
+      if (!res.headersSent) return openai(res, 502, `The grid model couldn't answer: ${e.message}`, 'server_error');
+      res.end();
+    }
+    return;
+  }
   let cands = pool().get(model) || [];
   if (pin) cands = cands.filter((c) => c.name.toLowerCase() === pin || c.worker === pin);
   if (!cands.length) {
