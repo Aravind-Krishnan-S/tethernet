@@ -4,11 +4,13 @@
 //   node tether-worker.js --hub https://your-pc.tailxxxx.ts.net --token tw_xxx [--hub https://standby...] [--name "My phone"]
 //
 // Give --hub more than once (or comma-separated) to list standby hubs; the worker uses the first that answers.
+// --share-grid [--llama-dir <llama.cpp folder>] lends this device's memory for models too big for one device (Node 22+).
 // Works on Windows, macOS, Linux and Android (Termux: `pkg install nodejs`).
 
 import { spawn, spawnSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { performance } from 'node:perf_hooks';
+import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -34,6 +36,9 @@ const AI_MODELS = opt('ai-models'); // optional: only ever share these models
 // Only these engine endpoints are ever reachable through the bridge: no model deletion, pulling, or admin calls.
 const AI_PATHS = new Set(['/v1/chat/completions', '/v1/completions', '/v1/embeddings']);
 let aiEngines = [];
+// ---- Grid: lend this device's memory to one model too big for any single device (opt-in on this device) ----
+const SHARE_GRID = args.includes('--share-grid') || process.env.TETHER_SHARE_GRID === '1';
+const LLAMA_DIR = opt('llama-dir')[0] || process.env.TETHER_LLAMA_DIR || '';
 const PARENT = Number(opt('parent')[0]) || 0; // set when Tethernet itself launches this worker: exit if it dies
 const POLL_MS = 2000;
 const OUTPUT_FLUSH_MS = 700;
@@ -304,6 +309,135 @@ async function aiLoop() {
   }
 }
 
+// ---------- grid: this device holds part of a big model for the hub ----------
+// llama.cpp's rpc-server has no password, so it only ever listens on 127.0.0.1 here. The hub reaches it through
+// WebSockets this worker opens to the hub with its own token: nothing on this device is opened to the network.
+
+/** llama.cpp program, from --llama-dir or PATH. Newer builds call the RPC server ggml-rpc-server. */
+function findLlama(...names) {
+  for (const name of names) {
+    const exe = WIN ? `${name}.exe` : name;
+    if (LLAMA_DIR) { const p = path.join(LLAMA_DIR, exe); if (fs.existsSync(p)) return p; continue; }
+    try {
+      const r = spawnSync(WIN ? 'where' : 'which', [exe], { windowsHide: true, encoding: 'utf8', timeout: 5000 });
+      const p = r.status === 0 && r.stdout.split(/\r?\n/)[0].trim();
+      if (p) return p;
+    } catch {}
+  }
+  return null;
+}
+const RPC_BIN = SHARE_GRID ? findLlama('ggml-rpc-server', 'rpc-server') : null;
+const GRID_SPARES = 2; // sockets kept open so the hub can connect without waiting for a poll
+
+let grid = { id: null, state: 'idle', error: null, child: null, port: 0, spares: 0, pipes: 0, sockets: new Set() };
+let gpuMemAt = 0, gpuMem = null;
+
+function gpuFree() {
+  if (Date.now() - gpuMemAt < 15_000) return gpuMem;
+  gpuMemAt = Date.now();
+  try {
+    const r = spawnSync('nvidia-smi', ['--query-gpu=name,memory.total,memory.free', '--format=csv,noheader,nounits'], { windowsHide: true, timeout: 6000, encoding: 'utf8' });
+    gpuMem = r.status === 0 ? r.stdout.trim().split('\n').map((l) => { const [name, total, free] = l.split(',').map((s) => s.trim()); return { name, totalMb: Number(total) || 0, freeMb: Number(free) || 0 }; }) : null;
+  } catch { gpuMem = null; }
+  return gpuMem;
+}
+
+function gridInfo() {
+  return {
+    capable: !!RPC_BIN && typeof WebSocket === 'function',
+    why: !RPC_BIN ? 'llama.cpp’s rpc-server wasn’t found (give --llama-dir).' : typeof WebSocket !== 'function' ? 'Needs Node 22 or newer.' : null,
+    memFree: os.freemem(), memTotal: os.totalmem(), gpus: gpuFree(),
+    id: grid.id, state: grid.state, error: grid.error, pipes: grid.pipes,
+  };
+}
+
+const freePort = () => new Promise((resolve, reject) => {
+  const s = net.createServer().once('error', reject);
+  s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+
+async function waitPort(port, ms, failed) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (failed()) return false;
+    const ok = await new Promise((r) => { const c = net.connect(port, '127.0.0.1', () => { c.destroy(); r(true); }); c.on('error', () => r(false)); });
+    if (ok) return true;
+    await sleep(300);
+  }
+  return false;
+}
+
+function stopGrid() {
+  const g = grid;
+  g.state = 'stopped';
+  for (const ws of g.sockets) { try { ws.close(); } catch {} }
+  if (g.child) killTree(g.child);
+  grid = { id: null, state: 'idle', error: null, child: null, port: 0, spares: 0, pipes: 0, sockets: new Set() };
+}
+
+async function startGrid(want) {
+  stopGrid();
+  const g = grid = { id: want.id, state: 'starting', error: null, child: null, port: 0, spares: 0, pipes: 0, sockets: new Set() };
+  const fail = (msg) => { if (grid === g) { g.state = 'failed'; g.error = msg; } };
+  try {
+    if (!RPC_BIN) throw new Error('llama.cpp’s rpc-server wasn’t found on this device. Start the worker with --llama-dir <folder>.');
+    if (typeof WebSocket !== 'function') throw new Error('Lending memory needs Node 22 or newer on this device.');
+    g.port = await freePort();
+    const a = ['-H', '127.0.0.1', '-p', String(g.port), '-c']; // -c: keep received weights on disk, so the next load is quick
+    if (want.cpu) a.push('-d', 'CPU'); // the hub's own GPU is used directly by llama-server
+    g.child = spawn(RPC_BIN, a, { windowsHide: true, cwd: path.dirname(RPC_BIN), stdio: ['ignore', 'pipe', 'pipe'] });
+    let tail = '';
+    const keep = (d) => { tail = (tail + d).slice(-1500); };
+    g.child.stdout.on('data', keep); g.child.stderr.on('data', keep);
+    g.child.on('error', (e) => fail(`Couldn’t start rpc-server: ${e.message}`));
+    g.child.on('exit', (code) => { if (g.state !== 'stopped') fail(`rpc-server stopped (exit ${code}). ${tail.trim().split(/\r?\n/).pop() || ''}`); });
+    if (!(await waitPort(g.port, 30_000, () => g.state !== 'starting'))) return fail(g.error || 'rpc-server didn’t start listening.');
+    g.state = 'ready';
+    console.log(`Lending memory to the hub's grid model (session ${g.id.slice(0, 8)}).`);
+    for (let i = 0; i < GRID_SPARES; i++) openPipe(g);
+  } catch (e) { fail(e.message); }
+}
+
+/** One WebSocket to the hub, waiting until the hub's llama-server connects; then it carries that connection to rpc-server. */
+function openPipe(g) {
+  if (grid !== g || g.state !== 'ready') return;
+  const url = `${HUBS[hubIndex].replace(/^http/, 'ws')}/ws/grid?session=${encodeURIComponent(g.id)}`;
+  let ws;
+  try { ws = new WebSocket(url, { headers: { Authorization: `Bearer ${TOKEN}` } }); } catch { return void setTimeout(() => openPipe(g), 3000); }
+  ws.binaryType = 'arraybuffer';
+  g.sockets.add(ws); g.spares++;
+  let sock = null, inUse = false, closed = false;
+  ws.onmessage = (e) => {
+    if (inUse) return void sock.write(Buffer.from(e.data));
+    if (e.data !== 'open') return;
+    inUse = true; g.spares--; g.pipes++;
+    openPipe(g); // keep a spare ready for the next connection
+    sock = net.connect(g.port, '127.0.0.1');
+    sock.setNoDelay(true);
+    sock.on('data', (d) => {
+      ws.send(d);
+      if (ws.bufferedAmount > 8 << 20) { // the network is slower than rpc-server: wait instead of buffering without limit
+        sock.pause();
+        const t = setInterval(() => { if (ws.bufferedAmount < 1 << 20 || ws.readyState !== 1) { clearInterval(t); sock.resume(); } }, 20);
+      }
+    });
+    sock.on('close', () => ws.close()); sock.on('error', () => ws.close());
+  };
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    if (closed) return;
+    closed = true;
+    g.sockets.delete(ws);
+    if (inUse) { g.pipes--; sock?.destroy(); } else { g.spares--; setTimeout(() => openPipe(g), 2000); } // hub restarted or refused: try again
+  };
+}
+
+function syncGrid(want) {
+  if (!SHARE_GRID) return;
+  if (want?.id && want.id !== grid.id) startGrid(want);
+  else if (!want?.id && grid.id) { console.log('Grid model stopped; memory released.'); stopGrid(); }
+}
+
 async function call(path, body, timeoutMs = 10_000) {
   let lastErr;
   for (let i = 0; i < HUBS.length; i++) {
@@ -400,6 +534,7 @@ async function loop() {
   let lastBench = 0;
   let lastAiKey = '', lastAiAt = 0;
   if (SHARE_AI) { console.log('Sharing local AI engines with the hub (enabled on this device).'); aiLoop(); }
+  if (SHARE_GRID) console.log(RPC_BIN ? `Can lend memory for grid models (llama.cpp: ${RPC_BIN}).` : 'Grid sharing is on, but llama.cpp’s rpc-server wasn’t found: give --llama-dir <folder>.');
   readFans().catch(() => {});
   setInterval(() => readFans().catch(() => {}), 8000);
   const startBench = () => {
@@ -408,15 +543,16 @@ async function loop() {
     benchmark().then((p) => { profile = p; lastBench = Date.now(); }).catch((e) => console.error('benchmark failed:', e.message)).finally(() => { benching = false; });
   };
   for (;;) {
-    if (PARENT) { try { process.kill(PARENT, 0); } catch { for (const e of running.values()) killTree(e.child); process.exit(0); } }
+    if (PARENT) { try { process.kill(PARENT, 0); } catch { quit(); } }
     try {
       const sending = profile;
       // The engines list is only sent when it changes (or every minute), not on every 2 s poll.
       const aiKey = JSON.stringify(aiEngines);
       const sendAi = SHARE_AI && (aiKey !== lastAiKey || Date.now() - lastAiAt > 60_000);
-      const info = { ...INFO, fans, ...(SHARE_AI ? { aiSharing: true } : {}), ...(sendAi ? { ai: { engines: aiEngines } } : {}) };
+      const info = { ...INFO, fans, ...(SHARE_AI ? { aiSharing: true } : {}), ...(sendAi ? { ai: { engines: aiEngines } } : {}), ...(SHARE_GRID ? { grid: gridInfo() } : {}) };
       const r = await call('/api/worker/poll', { info, running: [...running.keys()], want: running.size < SLOTS, profile: sending });
       if (sendAi) { lastAiKey = aiKey; lastAiAt = Date.now(); }
+      syncGrid(r.grid);
       if (sending && profile === sending) profile = null;
       // Measure when asked, on first connect, and every 30 minutes while idle (a busy device would score itself low).
       if ((r.benchmark || Date.now() - lastBench > 30 * 60_000) && !running.size) startBench();
@@ -431,6 +567,7 @@ async function loop() {
   }
 }
 
-process.on('SIGINT', () => { for (const e of running.values()) killTree(e.child); process.exit(0); });
-process.on('SIGTERM', () => { for (const e of running.values()) killTree(e.child); process.exit(0); });
+function quit() { for (const e of running.values()) killTree(e.child); stopGrid(); process.exit(0); }
+process.on('SIGINT', quit);
+process.on('SIGTERM', quit);
 loop();

@@ -747,3 +747,13 @@ select.input { padding-right: 8px; }
 .dialog-head h2 { font-size: 16px; }
 .auth-phone { font-size: 14px; color: var(--ink-2); }
 .auth-phone summary { cursor: pointer; margin-bottom: 12px; }
+
+/* ---------- AI › Big models ---------- */
+.dot.bad { background: var(--bad); }
+.notice.warn { border-color: color-mix(in srgb, var(--warn), transparent 55%); }
+.notice.warn .icon { color: var(--warn); }
+.fitbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.fitbar span { display: block; height: 100%; background: var(--accent, var(--good)); border-radius: 3px; }
+.notice.warn .fitbar span { background: var(--warn); }
+.grid-log { margin-top: 8px; max-height: 260px; overflow: auto; font-size: 12px; background: var(--sunken); padding: 10px; border-radius: var(--r); white-space: pre-wrap; word-break: break-all; }
+details > summary { cursor: pointer; }

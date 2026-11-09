@@ -80,6 +80,10 @@ percentage. Tethernet can measure each device and recommend the split.
 OpenAI-compatible engine on any of your devices become one OpenAI-style address (`/v1`) that every device and app
 can use.
 
+**🧩 Big models across devices**: run a model too big for any one of your devices. Its layers are spread over the
+RAM and GPUs of the devices you pick (using llama.cpp), and every app sees it as one model, `grid:<name>`, on the same
+`/v1` address.
+
 **🤝 Friends**: connect your hub to a friend's hub with a one-time link. They see nothing unless you allow it
 (off / ask me each time / always), and every look is logged.
 
@@ -226,6 +230,45 @@ To run jobs on, split work with, or use the AI models of another computer:
 
 A worker is a single file with no dependencies. iPhones can submit and watch jobs but can't run them (iOS doesn't
 allow background programs).
+
+### 🧩 Run one big model across several devices
+
+When a model doesn't fit in any single device's memory, the devices can hold it together. The hub runs it; the
+others each hold some of its layers.
+
+```mermaid
+flowchart LR
+  App["Your app / Tethernet chat"] -->|"/v1 · model grid:…"| Hub
+  subgraph Hub["Hub PC"]
+    LS["llama-server<br/>(uses the hub's GPU)"]
+  end
+  LS <-->|"worker's own signed-in connection"| H1["Laptop 2<br/>rpc-server: RAM or GPU"]
+  LS <-->|"worker's own signed-in connection"| H2["Desktop<br/>rpc-server: RAM or GPU"]
+```
+
+1. **Get llama.cpp** from [its releases page](https://github.com/ggml-org/llama.cpp/releases) on every device taking
+   part, **the same release on all of them**. Windows with an NVIDIA GPU: the `win-cuda-12.4-x64` zip plus the
+   `cudart` zip, unzipped into one folder. Other GPUs: `win-vulkan-x64`. No GPU: `win-cpu-x64`. Mac and Linux zips are
+   there too.
+2. **On the hub**, open **AI › Big models** and enter the llama.cpp folder.
+3. **On each helper**, start its worker with two extra options (Node.js 22 or newer):
+   ```bash
+   node tether-worker.js --hub https://your-pc.tailxxxx.ts.net --token tw_… --share-grid --llama-dir C:\llama.cpp
+   ```
+4. Back in **AI › Big models**, pick the model file, tick the devices, and press **Start**. Tethernet shows whether it
+   should fit. Models come from Ollama's downloads, LM Studio's folder, or any GGUF folder.
+5. When it says **Running**, chat with it, or use it from any app (Open WebUI, coding agents, scripts) at
+   `https://your-pc.tailxxxx.ts.net/v1` with an API key and the model name `grid:<name>`.
+
+Good to know:
+
+- **Speed:** each extra device adds a little network delay to every word, so use a fast or wired connection.
+  Splitting is for models that otherwise **can't run at all**, not for making a small model faster.
+- **First start is slow:** each helper is sent its share of the model once and keeps a copy (llama.cpp's cache),
+  so later starts are quick.
+- **Safety:** llama.cpp's helper program has no password, so Tethernet only ever runs it on each helper's own
+  `127.0.0.1`. The hub reaches it through a connection the helper's worker opens with its own token. Nothing is opened
+  to the network, and helpers lend memory only while a model you started is running.
 
 ---
 
@@ -388,6 +431,7 @@ and NDK) is described in [apps/README.md](apps/README.md).
 | `TETHER_HUB_PRIMARY`, `TETHER_HUB_KEY` | | Run as a **standby** that takes over if the primary hub goes offline |
 | `TETHER_RATE_LIMIT` | `6000` | API requests per minute per address |
 | `TETHERNET_PORT` | `7777` | Port used by the Windows app |
+| `TETHER_LLAMA_DIR` | | llama.cpp folder for big models (otherwise set in **AI › Big models**, or found on `PATH`) |
 
 ## 🏗️ Architecture
 
