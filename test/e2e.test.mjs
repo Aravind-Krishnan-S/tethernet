@@ -133,7 +133,7 @@ try {
   ok(!!profiled, 'both workers benchmarked themselves', JSON.stringify(await wl()));
   const local = profiled?.find((x) => x.local), phone = profiled?.find((x) => x.id === w.id);
   ok(local?.profile.cores > 0 && local.profile.mt > 0 && local.profile.memTotal > 0, 'profile has cores, speed and memory', JSON.stringify(local?.profile));
-  ok(local?.profile.st > 0 && local.profile.mt >= local.profile.st, 'multi-core speed is at least single-core speed');
+  ok(local?.profile.st > 0 && local.profile.mt >= local.profile.st, 'multi-core speed is at least single-core speed', JSON.stringify(local?.profile));
 
   let rec = (await a.post('/api/tasks/recommend', { kind: 'cpu', shell: 'powershell', command: 'echo recommend-me' })).json;
   ok(rec.devices.length >= 1 && rec.devices.reduce((s, d) => s + d.pct, 0) === 100, 'recommendation sums to 100%', JSON.stringify(rec));

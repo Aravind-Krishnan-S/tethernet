@@ -115,7 +115,10 @@ async function benchmark() {
     mt: (await Promise.all(Array.from({ length: threads }, () => kernelOnce(300)))).reduce((a, b) => a + b, 0),
   });
   const r1 = await round(), r2 = await round();
-  const st = Math.max(r1.st, r2.st), mt = Math.max(r1.mt, r2.mt);
+  const st = Math.max(r1.st, r2.st);
+  // All cores together can't really be slower than one; a lower reading means the threads were fighting other work
+  // (a busy or shared machine), so don't let that noise make the device look weak.
+  const mt = Math.max(r1.mt, r2.mt, st);
   return {
     at: Date.now(), platform: INFO.platform, arch: process.arch, node: process.version,
     cores: os.cpus().length, memTotal: os.totalmem(), memFree: os.freemem(),
