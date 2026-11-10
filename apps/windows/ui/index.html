@@ -5,36 +5,98 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tethernet</title>
   <style>
-    :root { color-scheme: light dark; --bg: #f3f3f0; --panel: #fff; --ink: #111; --ink-2: #555; --line: #e2e2dc; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #0d0d0d; --panel: #171717; --ink: #f2f2f0; --ink-2: #a3a3a0; --line: #2a2a2a; } }
+    /* Same palette as the hub (public/css/app.css), so the hand-over to it doesn't flash. */
+    :root {
+      color-scheme: light dark;
+      --page: #f3f3f0; --panel: #fcfcfb; --sunken: #ebebe7; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #6b6a65;
+      --line: #e1e0d9; --line-2: #c3c2b7; --hover: rgba(11, 11, 11, 0.045); --focus: #2a78d6; --select: rgba(42, 120, 214, 0.16);
+      --good: #0ca30c; --warn: #c98500; --bad: #d03b3b;
+      --shadow: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px -6px rgba(11, 11, 11, 0.16);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0d0d0d; --panel: #1a1a19; --sunken: #141413; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #9a998f;
+        --line: #2c2c2a; --line-2: #383835; --hover: rgba(255, 255, 255, 0.05); --focus: #5598e7; --select: rgba(57, 135, 229, 0.24);
+        --good: #2fbf4a; --warn: #e3a32a; --bad: #ec6a5e; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -8px rgba(0, 0, 0, 0.6);
+      }
+    }
     * { box-sizing: border-box; margin: 0; }
-    body { font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
-    .card { width: min(420px, 100%); display: grid; gap: 18px; }
-    .brand { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 20px; }
-    .steps { display: grid; gap: 10px; }
-    .step { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-    .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; flex: none; background: var(--line); }
-    .step.ok .dot { background: #1f9d55; } .step.wait .dot { background: #d29922; } .step.bad .dot { background: #d1453b; }
-    .step p { color: var(--ink-2); font-size: 13.5px; }
-    button { font: inherit; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink); color: var(--bg); cursor: pointer; }
-    button.secondary { background: var(--panel); color: var(--ink); }
+    ::selection { background: var(--select); }
+    body {
+      font: 15px/1.5 system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--ink); min-height: 100vh;
+      display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px 16px;
+      background: radial-gradient(120% 70% at 50% -10%, color-mix(in srgb, var(--focus), transparent 90%), transparent 60%), var(--page);
+      -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+    }
+    main {
+      width: min(420px, calc(100vw - 32px)); display: grid; gap: 22px; padding: 30px 28px 24px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+      animation: rise 420ms var(--ease) both;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+    .head { display: grid; justify-items: center; text-align: center; gap: 8px; }
+    .mark { width: 48px; height: 48px; margin-bottom: 6px; color: var(--ink); border-radius: 13px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 18px -6px rgba(0, 0, 0, 0.35); }
+    h1 { font-size: 21px; letter-spacing: -0.01em; }
+    .lead { color: var(--ink-2); font-size: 14px; max-width: 34ch; text-wrap: pretty; }
+    .steps { list-style: none; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .step { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 13px 14px; align-items: start; user-select: text; }
+    .step + .step { border-top: 1px solid var(--line); }
+    .step strong { font-size: 14px; font-weight: 600; }
+    .step p { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; margin-top: 1px; }
+    .st { width: 20px; height: 20px; margin-top: 1px; display: grid; place-items: center; }
+    .st svg { width: 20px; height: 20px; display: none; }
+    .wait .st .i-wait, .ok .st .i-ok, .bad .st .i-bad, .act .st .i-act { display: block; }
+    .wait .st { color: var(--ink-3); } .ok .st { color: var(--good); } .bad .st { color: var(--bad); } .act .st { color: var(--warn); }
+    .i-wait { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .actions { display: grid; gap: 10px; }
+    button {
+      font: inherit; font-size: 15px; font-weight: 550; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--ink); background: var(--ink); color: var(--panel); transition: background-color 120ms, transform 120ms var(--ease);
+    }
+    button:hover { background: color-mix(in srgb, var(--ink), var(--panel) 14%); }
+    button:active { transform: scale(0.98); }
+    button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    button.secondary { background: transparent; color: var(--ink); border-color: var(--line-2); }
+    button.secondary:hover { background: var(--hover); }
+    button svg { width: 17px; height: 17px; }
+    .note { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12.5px; }
+    .note svg { width: 14px; height: 14px; flex: none; }
     [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="brand">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b0b0b"/><path d="M10.5 21.5 21.5 10.5" stroke="#fcfcfb" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="22" r="3.6" fill="#fcfcfb"/><circle cx="22" cy="10" r="3.6" fill="none" stroke="#fcfcfb" stroke-width="2.4"/></svg>
-      Tethernet
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.01"/></symbol>
+    <symbol id="i-act" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></symbol>
+  </svg>
+  <main>
+    <div class="head">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M10.5 21.5 21.5 10.5" stroke="var(--panel)" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="22" r="3.6" fill="var(--panel)"/><circle cx="22" cy="10" r="3.6" fill="none" stroke="var(--panel)" stroke-width="2.4"/></svg>
+      <h1 id="title">Starting Tethernet</h1>
+      <p class="lead" id="lead">Getting your private network and hub ready. This takes a few seconds.</p>
     </div>
-    <div class="steps">
-      <div class="step wait" id="s-net"><span class="dot"></span><div><strong>Private network (Tailscale)</strong><p id="t-net">Starting…</p></div></div>
-      <div class="step wait" id="s-hub"><span class="dot"></span><div><strong>Hub</strong><p id="t-hub">Starting…</p></div></div>
+    <ol class="steps" aria-live="polite">
+      <li class="step wait" id="s-net">
+        <span class="st" aria-hidden="true"><svg class="i-wait"><use href="#i-wait"/></svg><svg class="i-ok"><use href="#i-ok"/></svg><svg class="i-bad"><use href="#i-bad"/></svg><svg class="i-act"><use href="#i-act"/></svg></span>
+        <div><strong>Private network</strong><p id="t-net">Starting the built-in Tailscale…</p></div>
+      </li>
+      <li class="step wait" id="s-hub">
+        <span class="st" aria-hidden="true"><svg class="i-wait"><use href="#i-wait"/></svg><svg class="i-ok"><use href="#i-ok"/></svg><svg class="i-bad"><use href="#i-bad"/></svg><svg class="i-act"><use href="#i-act"/></svg></span>
+        <div><strong>Hub</strong><p id="t-hub">Starting…</p></div>
+      </li>
+    </ol>
+    <div class="actions">
+      <button id="login" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Sign in to Tailscale</button>
+      <button id="open" class="secondary" hidden>Open Tethernet</button>
     </div>
-    <button id="login" hidden>Sign in to Tailscale</button>
-    <button id="open" class="secondary" hidden>Open Tethernet</button>
-    <p id="note" style="color:var(--ink-2);font-size:13px">Tethernet keeps running in the tray when you close this window.</p>
   </main>
+  <p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Tethernet keeps running in the tray when you close this window.</p>
   <script src="start.js"></script>
 </body>
 </html>

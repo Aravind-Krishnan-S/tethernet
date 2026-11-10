@@ -50,7 +50,7 @@ const ICONS = [
   'clipboard-paste', 'a-arrow-up', 'a-arrow-down', 'app-window', 'navigation', 'loader-circle', 'server', 'globe', 'radio-tower',
   'key-round', 'settings', 'circle-x', 'square-x', 'corner-down-left',
   'download', 'upload', 'folder', 'folder-plus', 'file', 'file-text', 'file-image', 'file-video', 'file-audio', 'file-archive', 'pencil', 'trash-2',
-  'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link',
+  'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole',
 ];
 
 function buildSprite() {

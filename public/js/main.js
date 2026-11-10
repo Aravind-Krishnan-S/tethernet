@@ -48,86 +48,160 @@ async function boot() {
   renderAuth(state);
 }
 
+const MIN_PASSCODE = 10; // the hub enforces the same (server/auth.js)
+
+/** The frame every sign-in screen shares: the mark, a heading, and the content. */
+function authScreen({ title, lead, body, foot }) {
+  clear(root, h('main', { class: 'auth' },
+    h('div', { class: 'auth-card' },
+      h('div', { class: 'auth-head' },
+        h('div', { class: 'auth-mark' }, mark()),
+        h('h1', null, title),
+        lead && h('p', { class: 'lead' }, lead)),
+      body,
+      foot),
+    h('p', { class: 'auth-trust' }, icon('shield-check', 'sm'), 'Only your own Tailscale devices can reach this page.')));
+}
+
+/** A passcode box with show/hide and a Caps Lock warning. */
+function passField(id, label, autocomplete) {
+  const input = h('input', { class: 'input', id, type: 'password', required: true, autocomplete, spellcheck: 'false', autocapitalize: 'off', 'aria-describedby': `${id}-caps` });
+  const eye = h('button', { class: 'pass-eye', type: 'button', 'aria-label': 'Show passcode', 'aria-pressed': 'false' }, icon('eye'));
+  eye.onclick = () => {
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode');
+    clear(eye, icon(show ? 'eye-off' : 'eye'));
+    input.focus();
+  };
+  const caps = h('p', { class: 'field-hint warn', id: `${id}-caps`, hidden: true }, icon('triangle-alert', 'sm'), 'Caps Lock is on');
+  const onKey = (e) => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+  input.addEventListener('keydown', onKey); input.addEventListener('keyup', onKey);
+  input.addEventListener('blur', () => { caps.hidden = true; });
+  const el = h('div', { class: 'field' }, h('label', { for: id }, label), h('div', { class: 'pass-wrap' }, input, eye), caps);
+  return { el, input };
+}
+
+/** New-passcode form (first setup and reset): live checks, so the rules are visible before submitting. */
+function newPasscodeForm({ submitLabel, submitIcon, onSave, error }) {
+  const a = passField('pc', 'New passcode', 'new-password');
+  const b = passField('pc2', 'Type it again', 'new-password');
+  const rule = (text) => h('li', null, icon('check', 'sm'), text);
+  const long = rule(`At least ${MIN_PASSCODE} characters`), same = rule('Both match');
+  const checks = h('ul', { class: 'pass-checks', 'aria-live': 'polite' }, long, same);
+  const submit = h('button', { class: 'btn primary block', type: 'submit' }, icon(submitIcon), submitLabel);
+  const update = () => {
+    long.classList.toggle('ok', a.input.value.length >= MIN_PASSCODE);
+    same.classList.toggle('ok', !!a.input.value && a.input.value === b.input.value);
+  };
+  a.input.addEventListener('input', update); b.input.addEventListener('input', update);
+  const form = h('form', {
+    novalidate: true,
+    onsubmit: async (e) => {
+      e.preventDefault();
+      error.hidden = true;
+      if (a.input.value.length < MIN_PASSCODE) return showError(error, `Use at least ${MIN_PASSCODE} characters. A few random words work well.`, a.input);
+      if (a.input.value !== b.input.value) return showError(error, 'The two passcodes don’t match.', b.input);
+      const label = [...submit.childNodes];
+      submit.disabled = true;
+      clear(submit, icon('loader-circle', 'spin'), 'Saving…');
+      try { await onSave(a.input.value); }
+      catch (ex) { showError(error, ex.message, a.input); }
+      finally { submit.disabled = false; clear(submit, ...label); }
+    },
+  }, a.el, b.el, checks, error, submit);
+  return { form, focus: () => a.input.focus() };
+}
+
+function showError(el, message, input) {
+  el.hidden = false;
+  clear(el, icon('circle-alert', 'sm'), message);
+  if (input) { input.select(); input.focus(); }
+}
+
+const errorLine = () => h('p', { class: 'error-text', role: 'alert', hidden: true });
+
 function renderFatal(message) {
-  clear(root, h('div', { class: 'auth' }, h('div', { class: 'auth-card' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet'),
-    h('div', { class: 'notice' }, icon('circle-alert'), h('div', { class: 'grow' }, h('strong', null, 'Not connected'), h('span', null, message))),
-    h('button', { class: 'btn', onclick: () => location.reload() }, icon('refresh-cw'), 'Try again'),
-  )));
+  authScreen({
+    title: 'Can’t reach this hub',
+    lead: 'The hub didn’t answer. Check that Tethernet is running on the computer and that this device is connected to Tailscale.',
+    body: h('div', { class: 'auth-stack' },
+      h('div', { class: 'notice' }, icon('circle-alert'), h('div', { class: 'grow' }, h('span', null, message))),
+      h('button', { class: 'btn primary block', onclick: () => location.reload() }, icon('refresh-cw'), 'Try again')),
+  });
 }
 
 function renderAuth(state) {
   const setup = !state.hasPasscode;
   if (setup && !state.canSetup) {
-    return clear(root, h('div', { class: 'auth' }, h('div', { class: 'auth-card' },
-      h('div', { class: 'brand' }, mark(), 'Tethernet'),
-      h('h1', null, 'Finish setup on the laptop'),
-      h('p', { class: 'lead' }, 'For safety, the passcode can only be created on the laptop itself. On the laptop, open ',
-        h('a', { href: 'http://localhost:7777' }, 'localhost:7777'), ', create a passcode, then come back here.'),
-      h('button', { class: 'btn', onclick: () => location.reload() }, icon('refresh-cw'), 'I’ve set it — reload'),
-    )));
+    return authScreen({
+      title: 'Finish setup on the computer',
+      lead: 'For safety, the passcode can only be created on the computer running Tethernet.',
+      body: h('div', { class: 'auth-stack' },
+        h('ol', { class: 'auth-steps' },
+          h('li', null, 'On that computer, open ', h('a', { href: 'http://localhost:7777' }, 'localhost:7777'), ' (or the Tethernet app).'),
+          h('li', null, 'Create a passcode.'),
+          h('li', null, 'Come back here and sign in with it.')),
+        h('button', { class: 'btn primary block', onclick: () => location.reload() }, icon('refresh-cw'), 'I’ve done it')),
+    });
   }
 
-  const err = h('p', { class: 'error-text', hidden: true });
-  const pass = h('input', { class: 'input', id: 'pc', type: 'password', required: true, minlength: setup ? 6 : null, autocomplete: setup ? 'new-password' : 'current-password', autofocus: true });
-  const confirm = setup ? h('input', { class: 'input', id: 'pc2', type: 'password', required: true, autocomplete: 'new-password' }) : null;
-  const submit = h('button', { class: 'btn primary', type: 'submit' }, icon(setup ? 'key-round' : 'lock'), setup ? 'Create passcode' : 'Unlock');
+  const error = errorLine();
+  if (setup) {
+    const { form, focus } = newPasscodeForm({
+      submitLabel: 'Create passcode', submitIcon: 'key-round', error,
+      onSave: async (passcode) => { await api('/api/auth/setup', { passcode }); startApp(); },
+    });
+    authScreen({
+      title: 'Create a passcode',
+      lead: 'Each of your phones and computers asks for it once before it can see or control this one. A few random words make a strong one.',
+      body: form,
+      // On the computer itself, offer the phone address straight away (the server only answers this locally).
+      foot: h('details', { class: 'auth-phone' }, h('summary', null, icon('smartphone', 'sm'), 'Use Tethernet on your phone'), connectQr()),
+    });
+    return focus();
+  }
 
+  const pass = passField('pc', 'Passcode', 'current-password');
+  const submit = h('button', { class: 'btn primary block', type: 'submit' }, icon('lock-keyhole'), 'Unlock');
   const form = h('form', {
+    novalidate: true,
     onsubmit: async (e) => {
       e.preventDefault();
-      err.hidden = true;
-      if (setup && pass.value !== confirm.value) { err.hidden = false; clear(err, icon('circle-alert', 'sm'), 'The two passcodes don’t match.'); return; }
+      error.hidden = true;
+      if (!pass.input.value) return showError(error, 'Enter your passcode.', pass.input);
       submit.disabled = true;
-      try {
-        await api(setup ? '/api/auth/setup' : '/api/auth/login', { passcode: pass.value });
-        startApp();
-      } catch (ex) {
-        err.hidden = false; clear(err, icon('circle-alert', 'sm'), ex.message);
-        pass.select();
-      } finally { submit.disabled = false; }
+      clear(submit, icon('loader-circle', 'spin'), 'Unlocking…');
+      try { await api('/api/auth/login', { passcode: pass.input.value }); startApp(); }
+      catch (ex) {
+        showError(error, ex.message, pass.input);
+        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+        submit.disabled = false;
+        clear(submit, icon('lock-keyhole'), 'Unlock');
+      }
     },
-  },
-    h('div', { class: 'field' }, h('label', { for: 'pc' }, setup ? 'New passcode' : 'Passcode'), pass),
-    confirm && h('div', { class: 'field' }, h('label', { for: 'pc2' }, 'Type it again'), confirm),
-    err, submit,
-  );
+  }, pass.el, error, submit);
 
-  const forgot = !setup && h('div', { class: 'auth-foot' },
-    h('button', { class: 'link-btn', type: 'button', onclick: () => (state.canReset ? renderReset(state) : showResetElsewhere()) }, 'Forgot passcode?'));
   const elsewhere = h('div', { class: 'notice', hidden: true }, icon('laptop'),
-    h('span', null, 'For safety, the passcode can only be reset on the laptop. On the laptop, open ',
+    h('span', null, 'For safety, the passcode can only be reset on the computer running Tethernet. There, open ',
       h('a', { href: 'http://localhost:7777' }, 'localhost:7777'), ', choose Forgot passcode, and confirm with Windows Hello.'));
-  function showResetElsewhere() { elsewhere.hidden = false; }
+  const foot = h('div', { class: 'auth-foot' },
+    h('button', { class: 'link-btn', type: 'button', onclick: () => (state.canReset ? renderReset(state) : (elsewhere.hidden = false)) }, 'Forgot passcode?'),
+    elsewhere,
+    state.canSetup && h('details', { class: 'auth-phone' }, h('summary', null, icon('smartphone', 'sm'), 'Use Tethernet on your phone'), connectQr()));
 
-  clear(root, h('div', { class: 'auth' }, h('div', { class: 'auth-card' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet'),
-    h('div', null,
-      h('h1', null, setup ? 'Create a passcode' : 'Welcome back'),
-      h('p', { class: 'lead', style: { marginTop: '6px' } }, setup
-        ? 'Every phone or computer on your tailnet asks for this once before it can see or control this computer. Use at least 10 characters; a few random words work well.'
-        : 'Enter your Tethernet passcode.'),
-    ),
-    form, forgot, elsewhere,
-    // On the laptop itself, offer the phone address straight away (the server only answers this from the laptop).
-    state.canSetup && h('details', { class: 'auth-phone' }, h('summary', null, 'Use Tethernet on your phone'), connectQr()),
-  )));
-  pass.focus();
+  authScreen({ title: 'Welcome back', lead: 'Enter your passcode to open Tethernet.', body: form, foot });
+  pass.input.focus();
 }
 
 function renderReset(state) {
-  const err = h('p', { class: 'error-text', hidden: true });
-  const showError = (msg) => { err.hidden = false; clear(err, icon('circle-alert', 'sm'), msg); };
-  const back = h('button', { class: 'link-btn', type: 'button', onclick: () => renderAuth(state) }, icon('arrow-left', 'sm'), 'Back to sign in');
-  const body = h('div', { class: 'auth-step' });
-  const title = h('h1', null, 'Reset your passcode');
-  const lead = h('p', { class: 'lead', style: { marginTop: '6px' } },
-    'Confirm it’s you with Windows Hello — the PIN, fingerprint or face you use to unlock this laptop.');
-
-  const verifyBtn = h('button', { class: 'btn primary', type: 'button' }, icon('key-round'), 'Verify with Windows Hello');
-  const waiting = h('p', { class: 'muted', hidden: true, style: { fontSize: '14px' } }, 'Look for the Windows Security prompt on this screen.');
+  const error = errorLine();
+  const back = h('div', { class: 'auth-foot' }, h('button', { class: 'link-btn', type: 'button', onclick: () => renderAuth(state) }, icon('arrow-left', 'sm'), 'Back to sign in'));
+  const verifyBtn = h('button', { class: 'btn primary block', type: 'button' }, icon('key-round'), 'Verify with Windows Hello');
+  const waiting = h('p', { class: 'field-hint', hidden: true }, 'Look for the Windows Security prompt on this screen.');
   verifyBtn.onclick = async () => {
-    err.hidden = true;
+    error.hidden = true;
     verifyBtn.disabled = true;
     waiting.hidden = false;
     clear(verifyBtn, icon('loader-circle', 'spin'), 'Waiting for Windows…');
@@ -135,49 +209,34 @@ function renderReset(state) {
       const { token } = await api('/api/auth/reset/verify', {});
       stepTwo(token);
     } catch (e) {
-      showError(e.message);
+      showError(error, e.message);
       verifyBtn.disabled = false;
       waiting.hidden = true;
       clear(verifyBtn, icon('key-round'), 'Try again');
     }
   };
-  body.append(verifyBtn, waiting, err);
 
   function stepTwo(token) {
-    title.textContent = 'Choose a new passcode';
-    lead.textContent = 'Windows confirmed it’s you. Every other device is signed out and will ask for the new passcode.';
-    const pass = h('input', { class: 'input', id: 'np', type: 'password', required: true, minlength: 6, autocomplete: 'new-password' });
-    const again = h('input', { class: 'input', id: 'np2', type: 'password', required: true, autocomplete: 'new-password' });
-    const submit = h('button', { class: 'btn primary', type: 'submit' }, icon('check'), 'Save new passcode');
-    err.hidden = true;
-    clear(body, h('form', {
-      onsubmit: async (e) => {
-        e.preventDefault();
-        err.hidden = true;
-        if (pass.value !== again.value) return showError('The two passcodes don’t match.');
-        submit.disabled = true;
-        try {
-          await api('/api/auth/reset/finish', { token, passcode: pass.value });
-          toast('Passcode changed');
-          startApp();
-        } catch (ex) {
-          showError(ex.message);
-          if (ex.status === 401) { setTimeout(() => renderReset(state), 1500); }
-        } finally { submit.disabled = false; }
+    const err2 = errorLine();
+    const { form, focus } = newPasscodeForm({
+      submitLabel: 'Save new passcode', submitIcon: 'check', error: err2,
+      onSave: async (passcode) => {
+        try { await api('/api/auth/reset/finish', { token, passcode }); }
+        catch (ex) { if (ex.status === 401) setTimeout(() => renderReset(state), 1500); throw ex; }
+        toast('Passcode changed');
+        startApp();
       },
-    },
-      h('div', { class: 'field' }, h('label', { for: 'np' }, 'New passcode'), pass),
-      h('div', { class: 'field' }, h('label', { for: 'np2' }, 'Type it again'), again),
-      err, submit));
-    pass.focus();
+    });
+    authScreen({ title: 'Choose a new passcode', lead: 'Windows confirmed it’s you. Every other device is signed out and will ask for the new passcode.', body: form, foot: back });
+    focus();
   }
 
-  clear(root, h('div', { class: 'auth' }, h('div', { class: 'auth-card' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet'),
-    h('div', null, title, lead),
-    body,
-    h('div', { class: 'auth-foot' }, back),
-  )));
+  authScreen({
+    title: 'Reset your passcode',
+    lead: 'Confirm it’s you with Windows Hello: the PIN, fingerprint or face you use to unlock this computer.',
+    body: h('div', { class: 'auth-stack' }, verifyBtn, waiting, error),
+    foot: back,
+  });
 }
 
 window.addEventListener('tether:signedout', () => {
