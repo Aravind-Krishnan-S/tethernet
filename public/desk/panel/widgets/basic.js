@@ -107,6 +107,9 @@ W.media = {
     const img = q('.art'), vol = q('.volr');
     const sourceIcon = q('.m-source-icon');
     const sourceIcons = {
+      Spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M6.3 9.2c3.8-1.1 8-.8 11.4 1.2M6.9 12.5c3.2-.9 6.6-.6 9.5 1M7.6 15.6c2.6-.7 5-.4 7.4.9" fill="none" stroke="#0b0b0b" stroke-width="1.7" stroke-linecap="round"/></svg>',
+      'Apple Music': '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#fa243c"/><path d="M16.5 5.5v8.6a2.3 2.3 0 1 1-1.3-2.1V7.4l-5 1.1v7a2.3 2.3 0 1 1-1.3-2.1V7.3z" fill="#fff"/></svg>',
+      iTunes: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fa243c"/><path d="M15.8 6v8a2.1 2.1 0 1 1-1.2-1.9V8.4l-4.4 1v5.7a2.1 2.1 0 1 1-1.2-1.9V8.6z" fill="#fff"/></svg>',
       YouTube: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>',
       'YouTube Music': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff0033"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="1.4"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="#fff"/></svg>',
       'Internet Radio': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.8 18.5 2a1 1 0 0 1 .7 1.9L10.8 7H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2.2zm1.8 5.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm6 1.5v1.8h4v-1.8h-4zm0 3.2v1.8h4v-1.8h-4z" fill="#38bdf8"/></svg>',

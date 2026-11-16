@@ -253,6 +253,8 @@ namespace TetherDesk
         {
             var l = (id ?? "").ToLowerInvariant();
             if (l.Contains("spotify")) return "Spotify";
+            if (l.Contains("applemusic")) return "Apple Music";
+            if (l.Contains("itunes")) return "iTunes";
             if (l.Contains("chrome")) return "Chrome";
             if (l.Contains("firefox") || l.Contains("308046b0af4a39cb")) return "Firefox";
             if (l.Contains("msedge")) return "Edge";
@@ -364,6 +366,8 @@ namespace TetherDesk
                     var repeat = WinRT.Get(info, "AutoRepeatMode");
                     var name = id ?? "";
                     if (name.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0) name = "Spotify";
+                    else if (name.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) >= 0) name = "Apple Music";
+                    else if (name.IndexOf("iTunes", StringComparison.OrdinalIgnoreCase) >= 0) name = "iTunes";
                     else if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = Path.GetFileNameWithoutExtension(name);
                     var item = new Dictionary<string, object>
                     {

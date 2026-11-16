@@ -1,7 +1,7 @@
 # Graph Report - tether  (2026-11-16)
 
 ## Corpus Check
-- 154 files · ~212,403 words
+- 154 files · ~212,700 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 29 file(s) not represented in the graph (top: (none) 7, .xml 7, .css 5)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `38aef7ea`
+- Built from commit: `cd9d37d4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

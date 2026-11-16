@@ -34,7 +34,7 @@ const CLASS_DEFAULTS = {
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
   display: {
     language: 'auto', showSeconds: true, hour12: false, idleReturnSec: 90, vibrate: true, volumeKeys: true, orientation: 'landscape',
-    theme: 'default', accent: '#2dd4bf', artTint: true, autoBrightness: false, nightWhenDark: false, proximityWake: true, pixelShift: false,
+    theme: 'default', accent: '#5598e7', artTint: true, autoBrightness: false, nightWhenDark: false, proximityWake: true, pixelShift: false,
     idleDimMin: 0, pin: false, homeScreen: false, keepAwake: true, followComputerLock: false, homePage: null, switchCountdownSec: 3,
     touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30,
   },

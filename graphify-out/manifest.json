@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/main.js": {
-    "mtime": 1794816384.7162192,
-    "seen": 1794816401.6777482,
-    "ast_hash": "0d0396fd98210cd52682f2c89b4406e1",
+    "mtime": 1794839511.4355807,
+    "seen": 1794839746.533187,
+    "ast_hash": "ed60fb506d7d9175d1d2fd6b19271f49",
     "semantic_hash": ""
   },
   "public/desk/panel/registry.js": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/basic.js": {
-    "mtime": 1794816328.174956,
-    "seen": 1794816401.6777482,
-    "ast_hash": "8d753d321c85a41702f0766050976f62",
+    "mtime": 1794839511.4370832,
+    "seen": 1794839746.533187,
+    "ast_hash": "a49d65425e3694c13ad1cf5a5252effd",
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/controls.js": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "server/desk/config.js": {
-    "mtime": 1794816581.6832626,
-    "seen": 1794817111.681886,
-    "ast_hash": "aa9de481ca47eba86ad9c39a3f7d05c0",
+    "mtime": 1794839511.353679,
+    "seen": 1794839746.533187,
+    "ast_hash": "29a34c8d23e194ff684403a59cffdc08",
     "semantic_hash": ""
   },
   "server/desk/core.js": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/helper.cs": {
-    "mtime": 1794817008.5770662,
-    "seen": 1794817111.681886,
-    "ast_hash": "4e77d80259da971d2909a5dbd7467b22",
+    "mtime": 1794839511.4901195,
+    "seen": 1794839746.533187,
+    "ast_hash": "7984de8a36e2b47fb028b451acdffd0f",
     "semantic_hash": ""
   },
   "server/desk/native/portable.js": {

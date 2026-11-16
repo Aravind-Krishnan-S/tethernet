@@ -281,7 +281,7 @@ export const netMax = () => Math.max(1, ...hist.down, ...hist.up) * 1.15;
 
 export const METRICS = {
   cpu: { label: 'CPU', name: 'Processor', color: '--cpu', unit: '%', max: () => 100, val: (s) => s.pc?.cpu,
-    sub: (s) => (s.pc?.cpuTemp != null ? `${Math.round(s.pc.cpuTemp)}°C` : shortCpu(s.pc?.cpuName)), title: (s) => s.pc?.cpuName },
+    sub: (s) => (s.pc?.cpuTemp != null ? `${Math.round(s.pc.cpuTemp)}°C` : ''), title: (s) => s.pc?.cpuName },
   gpu: { label: 'GPU', name: 'Graphics', color: '--gpu', unit: '%', max: () => 100, val: (s) => gpuOf(s)?.util,
     sub: (s) => {
       const g = gpuOf(s);
@@ -472,25 +472,39 @@ export const setArtColor = (c) => { currentArtColor = c; setAmbient(c); };
 export const hexToRgb = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; const n = parseInt(m[1], 16); return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; };
 
 export function averageColor(img) {
+  // The cover's dominant vivid colour (Tethernet: not a plain average, which turns a red logo on grey into mud).
+  // Pixels are bucketed by hue and weighted by saturation and brightness; the strongest bucket wins.
   try {
     const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, 16, 16);
-    const d = g.getImageData(0, 0, 16, 16).data;
-    let r = 0, gg = 0, b = 0, n = 0;
+    c.width = c.height = 24;
+    const g2 = c.getContext('2d', { willReadFrequently: true });
+    g2.drawImage(img, 0, 0, 24, 24);
+    const d = g2.getImageData(0, 0, 24, 24).data;
+    const BINS = 12, bins = Array.from({ length: BINS }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
     for (let i = 0; i < d.length; i += 4) {
-      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
-      if (mx < 30 || mx - mn < 20) continue; // skip very dark / grey pixels
-      r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++;
+      const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (d[i + 3] < 200 || mx < 40) continue;          // transparent or near black
+      const sat = (mx - mn) / mx;
+      if (sat < 0.25) continue;                          // grey and washed-out pixels carry no colour
+      const delta = mx - mn;
+      const hue = mx === r ? ((g - b) / delta + 6) % 6 : mx === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+      const bin = bins[Math.floor((hue / 6) * BINS) % BINS];
+      const w = sat * (mx / 255);
+      bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w;
     }
-    if (!n) return null;
-    const [R, G, B] = [r / n, gg / n, b / n];
-    const k = 220 / (Math.max(R, G, B) || 1); // normalise brightness
+    const best = bins.reduce((a2, b2) => (b2.w > a2.w ? b2 : a2));
+    if (best.w < 0.4) return null;                       // a grey or monochrome cover: the accent colour stays
+    const [R, G, B] = [best.r / best.w, best.g / best.w, best.b / best.w];
+    const k = 225 / (Math.max(R, G, B) || 1);            // normalise brightness
     return [R, G, B].map((v) => Math.round(Math.min(255, v * k))).join(', ');
   } catch (_) { return null; }
 }
-export const setAmbient = (rgb) => document.documentElement.style.setProperty('--ambient', (artTint && rgb) || DEFAULT_AMBIENT);
+// The album art's colour has priority over the accent while music with a cover is playing (see html.art-tint in style.css).
+export const setAmbient = (rgb) => {
+  const tinted = !!(artTint && rgb);
+  document.documentElement.style.setProperty('--ambient', tinted ? rgb : DEFAULT_AMBIENT);
+  document.documentElement.classList.toggle('art-tint', tinted);
+};
 
 export const MEDIA_HTML = `
   <div class="m-top">
