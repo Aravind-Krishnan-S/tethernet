@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "server/gpu.js": {
-    "mtime": 1794204151.8496206,
-    "seen": 1794204469.0331707,
-    "ast_hash": "3452149970d393c793a04436121470cf",
+    "mtime": 1794843145.248801,
+    "seen": 1794843376.1907144,
+    "ast_hash": "b65c482636043bbfab60f17891ee601e",
     "semantic_hash": ""
   },
   "server/hub.js": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794841755.6200817,
-    "seen": 1794841780.792916,
-    "ast_hash": "f62640e2508bb98241b867488241b128",
+    "mtime": 1794843167.3568177,
+    "seen": 1794843376.1907144,
+    "ast_hash": "266ce868101e904714d07fd5098952f4",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -1461,6 +1461,12 @@
     "mtime": 1794842273.0937097,
     "seen": 1794842365.932177,
     "ast_hash": "a80e419874e22b8d72b6ad45ff1a82ce",
+    "semantic_hash": ""
+  },
+  "test/gpu.test.mjs": {
+    "mtime": 1794843167.0312943,
+    "seen": 1794843376.1907144,
+    "ast_hash": "f7d784478ed8ab3f0f31a793084a9d78",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {
