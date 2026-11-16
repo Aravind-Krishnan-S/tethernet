@@ -18,6 +18,7 @@ import * as batteries from './integrations/batteries.js';
 import * as spotify from './integrations/spotify.js';
 import * as radio from './integrations/radio.js';
 import { actions, configEvents, controlsCfg, enabled, httpError, localOnly, profiles, sendJson, shortcuts } from './integrations/util.js';
+import { coverId } from './artlookup.js';
 import { audit } from '../security.js';
 import { lockWorkstation } from '../apps.js';
 import * as power from '../power.js';
@@ -284,7 +285,12 @@ export function effectiveMedia(systemMedia) {
     if (!radioState.startedAt) radioState.startedAt = Date.now();
     return { app: 'Internet Radio', title: playingRadio.label || playingRadio.id, artist: 'Live stream', album: '', playing: true, posMs: Date.now() - radioState.startedAt, durMs: 0, artId: 0, canSeek: false };
   }
-  if (systemMedia?.playing) { radioState.last = null; radioState.startedAt = 0; radioState.elapsed = 0; return systemMedia; }
+  if (systemMedia?.playing) {
+    radioState.last = null; radioState.startedAt = 0; radioState.elapsed = 0;
+    // a player with no cover of its own (Apple Music for Windows): look the song up
+    if (!systemMedia.artId) { const id = coverId(systemMedia); if (id) return { ...systemMedia, artId: id }; }
+    return systemMedia;
+  }
   const paused = radios.find((a) => a.id === radioState.last);
   if (paused) return { app: 'Internet Radio', title: paused.label || paused.id, artist: 'Paused', album: '', playing: false, posMs: radioState.elapsed, durMs: 0, artId: 0, canSeek: false };
   return systemMedia ?? null;

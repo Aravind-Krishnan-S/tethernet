@@ -15,6 +15,7 @@ import * as proxy from './proxy.js';
 import * as charge from './charge.js';
 import { audit } from '../security.js';
 import { httpError, int, isObj, clamp, parseValue } from './util.js';
+import { currentCover } from './artlookup.js';
 
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version; } catch { return '0'; } })();
 const OS = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'macos' : 'linux';
@@ -195,7 +196,11 @@ export const routes = [
     return { ok: true, media: await nativeCall('media.snapshot') };
   }],
   ['GET', /^\/art$/, async (req, res) => {
-    const art = await nativeCall('media.art', {}, 3000);
+    let art = await nativeCall('media.art', {}, 3000);
+    if (!art?.base64) { // no cover from the player: the looked-up one, if there is one for this song
+      const found = currentCover();
+      if (found) art = { mime: found.mime, base64: found.bytes.toString('base64') };
+    }
     if (!art?.base64) return sendJson(res, 404, { error: 'No artwork' });
     res.writeHead(200, { 'Content-Type': /^image\/[a-z0-9.+-]+$/i.test(art.mime || '') ? art.mime : 'image/png', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(Buffer.from(art.base64, 'base64'));

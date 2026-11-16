@@ -94,6 +94,8 @@ Turn it off, or make it view-only, with `POST /api/remote/settings`; every sessi
 computer: 115 widgets (clocks, weather, system stats, media, AI quotas and sessions, GitHub, Home Assistant, OBS, Docker
 and more), Stream Deck-style keys, an audio mixer, mic and output switching, brightness, power plans, macros and
 webhooks. Switch to it from the **Desk panel** button in the top bar; design the pages in the built-in editor.
+Players that give Windows no album cover (Apple Music for Windows) get one looked up in Apple's public iTunes Search from the
+song title and artist only; set `TETHER_NO_ART_LOOKUP=1` to switch that off.
 
 **🤝 Friends**: connect your hub to a friend's hub with a one-time link. They see nothing unless you allow it
 (off / ask me each time / always), and every look is logged.
