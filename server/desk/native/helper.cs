@@ -86,6 +86,7 @@ namespace TetherDesk
                 case "media.action": return Media.Action(a.Str("action"), a.Long("ms"));
                 case "media.control": return Media.Control(a.Str("id"), a.Str("op"), a.Long("value") ?? 0);
                 case "media.art": return Media.Art();
+                case "media.artdebug": return Media.ArtDebug();
                 case "audio.snapshot": return CoreAudio.Master();
                 case "audio.set": return CoreAudio.SetMaster(a.Int("level"), a.Str("op"));
                 case "audio.mixer": return CoreAudio.Mixer();
@@ -336,9 +337,12 @@ namespace TetherDesk
                 var stream = WinRT.Await(thumb, null, "OpenReadAsync", 3000);
                 // Some players (Apple Music, Spotify) report a stream Size of 0 although the picture can be read, so the size
                 // is only a limit, never a reason to skip: read up to 8 MB and see what comes.
-                var size = Convert.ToUInt64(WinRT.Get(stream, "Size"));
+                // The size and type are optional: some players' streams don't expose them to reflection at all.
+                ulong size = 0;
+                try { size = Convert.ToUInt64(WinRT.Get(stream, "Size")); } catch { }
                 if (size > 8 * 1024 * 1024) return;
-                var mime = WinRT.Get(stream, "ContentType") as string;
+                string mime = null;
+                try { mime = WinRT.Get(stream, "ContentType") as string; } catch { }
                 byte[] bytes;
                 using (var net = WinRT.AsStream(stream))
                 using (var ms = new MemoryStream())
@@ -350,7 +354,8 @@ namespace TetherDesk
                 }
                 try { ((IDisposable)stream).Dispose(); } catch { }
                 if (bytes.Length == 0) { LocalArt(app, pos, now, 0); return; }
-                if (_art == null || !_art.SequenceEqual(bytes)) { _art = bytes; _artMime = string.IsNullOrEmpty(mime) ? "image/png" : mime; _artId++; }
+                if (string.IsNullOrEmpty(mime)) mime = bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 ? "image/jpeg" : bytes.Length > 3 && bytes[0] == 0x47 && bytes[1] == 0x49 ? "image/gif" : "image/png"; // sniffed
+                if (_art == null || !_art.SequenceEqual(bytes)) { _art = bytes; _artMime = mime; _artId++; }
             }
             catch { LocalArt(app, pos, now, 0); /* a thumbnail that is still settling: try again on the next read */ }
         }
@@ -408,6 +413,38 @@ namespace TetherDesk
                 }
             }
             catch { /* the cache is being rewritten: try again on the next read */ }
+        }
+
+        /// <summary>What the player's thumbnail looks like (for diagnosing a missing cover): null?, size, bytes actually read, or the error.</summary>
+        public static object ArtDebug()
+        {
+            lock (Gate)
+            {
+                var d = new Dictionary<string, object>();
+                try
+                {
+                    var s = WinRT.Call(Manager(), "GetCurrentSession");
+                    if (s == null) { d["error"] = "no session"; return d; }
+                    var props = WinRT.Await(s, null, "TryGetMediaPropertiesAsync", 4000);
+                    var thumb = WinRT.Get(props, "Thumbnail");
+                    d["thumbnail"] = thumb == null ? "null" : thumb.GetType().Name;
+                    if (thumb == null) return d;
+                    var stream = WinRT.Await(thumb, null, "OpenReadAsync", 3000);
+                    d["streamType"] = stream == null ? "null" : stream.GetType().Name;
+                    if (stream == null) return d;
+                    try { d["size"] = Convert.ToUInt64(WinRT.Get(stream, "Size")).ToString(); } catch (Exception e) { d["sizeError"] = e.Message; }
+                    try { d["contentType"] = WinRT.Get(stream, "ContentType") as string; } catch (Exception e) { d["typeError"] = e.Message; }
+                    using (var net = WinRT.AsStream(stream))
+                    using (var ms = new MemoryStream())
+                    {
+                        var buf = new byte[65536]; int n;
+                        while (ms.Length < 8 * 1024 * 1024 && (n = net.Read(buf, 0, buf.Length)) > 0) ms.Write(buf, 0, n);
+                        d["bytesRead"] = ms.Length;
+                    }
+                }
+                catch (Exception e) { d["error"] = e.GetType().Name + ": " + e.Message; }
+                return d;
+            }
         }
 
         public static object Art()
