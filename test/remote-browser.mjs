@@ -1,7 +1,7 @@
 // Manual check (not in the suite): drives a headless Edge over the DevTools protocol to open the Remote page of a running
 // hub, start a view-only stream and report what the viewer actually drew. Usage:
 //   node test/remote-browser.mjs http://127.0.0.1:7807 <passcode> [seconds]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,5 +36,5 @@ try {
   console.log('screenshot:', path.join(os.tmpdir(), 'tn-remote-shot.jpg'));
   ws.close();
 } catch (e) { console.error('failed:', e.message); process.exitCode = 1;
-} finally { proc.kill(); await sleep(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Edge still releasing it */ } }
+} finally { try { spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { proc.kill(); } /* the whole tree: headless Edge leaves renderers behind otherwise */ await sleep(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Edge still releasing it */ } }
 process.exit(0);
