@@ -312,7 +312,7 @@ namespace TetherDesk
                 var app = (string)WinRT.Get(s, "SourceAppUserModelId");
                 var title = (string)WinRT.Get(props, "Title") ?? "";
                 var artist = (string)WinRT.Get(props, "Artist") ?? "";
-                UpdateArt(app + "|" + title + "|" + artist, WinRT.Get(props, "Thumbnail"));
+                UpdateArt(app + "|" + title + "|" + artist, WinRT.Get(props, "Thumbnail"), app, pos);
                 var controls = WinRT.Get(info, "Controls");
                 return new Dictionary<string, object>
                 {
@@ -323,18 +323,19 @@ namespace TetherDesk
             }
         }
 
-        static void UpdateArt(string key, object thumb)
+        static void UpdateArt(string key, object thumb, string app, long pos)
         {
             var now = Now();
             if (key != _artKey) { _artKey = key; _art = null; _artStarted = now; _artRead = 0; }
             var interval = now - _artStarted <= 8000 ? 1000 : 30000;
-            if (thumb == null || (_artRead != 0 && now - _artRead < interval)) return;
+            if (thumb == null) { LocalArt(app, pos, now, interval); return; }
+            if (_artRead != 0 && now - _artRead < interval) return;
             _artRead = now;
             try
             {
                 var stream = WinRT.Await(thumb, null, "OpenReadAsync", 3000);
                 var size = Convert.ToUInt64(WinRT.Get(stream, "Size"));
-                if (size == 0 || size > 8 * 1024 * 1024) return;
+                if (size == 0 || size > 8 * 1024 * 1024) { LocalArt(app, pos, now, 0); return; } // an empty thumbnail (Apple Music)
                 var mime = WinRT.Get(stream, "ContentType") as string;
                 byte[] bytes;
                 using (var net = WinRT.AsStream(stream))
@@ -347,7 +348,62 @@ namespace TetherDesk
                 if (bytes.Length == 0) return;
                 if (_art == null || !_art.SequenceEqual(bytes)) { _art = bytes; _artMime = string.IsNullOrEmpty(mime) ? "image/png" : mime; _artId++; }
             }
-            catch { /* a thumbnail that is still settling: try again on the next read */ }
+            catch { LocalArt(app, pos, now, 0); /* a thumbnail that is still settling: try again on the next read */ }
+        }
+
+        /// <summary>
+        /// Apple Music for Windows gives Windows no cover image, but keeps the current track's cover as a file in its own
+        /// cache. The newest such file counts only if it was written around when this track started, so the previous
+        /// track's cover is never shown for the next one.
+        /// </summary>
+        static void LocalArt(string app, long pos, long now, int interval)
+        {
+            if (app == null || app.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) < 0) return;
+            if (_artRead != 0 && now - _artRead < interval) return;
+            _artRead = now;
+            try
+            {
+                var packages = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "Packages");
+                if (!Directory.Exists(packages)) return;
+                string best = null;
+                var bestTime = DateTime.MinValue;
+                foreach (var pkg in Directory.GetDirectories(packages, "AppleInc.AppleMusic*"))
+                {
+                    var agent = Path.Combine(pkg, "LocalCache", "Local", "Apple", "AMPLibraryAgent");
+                    if (!Directory.Exists(agent)) continue;
+                    foreach (var dir in Directory.GetDirectories(agent))
+                    {
+                        var art = Path.Combine(dir, "artwork");
+                        if (!Directory.Exists(art)) continue;
+                        foreach (var f in Directory.GetFiles(art))
+                        {
+                            var ext = Path.GetExtension(f).ToLowerInvariant();
+                            if (ext != ".jpeg" && ext != ".jpg" && ext != ".png") continue;
+                            var t = File.GetLastWriteTimeUtc(f);
+                            if (t > bestTime) { bestTime = t; best = f; }
+                        }
+                    }
+                }
+                if (best == null) return;
+                if (bestTime < DateTime.UtcNow.AddMilliseconds(-pos).AddSeconds(-90)) return; // an older track's cover
+                var size = new FileInfo(best).Length;
+                if (size == 0 || size > 8 * 1024 * 1024) return;
+                byte[] bytes;
+                using (var fs = new FileStream(best, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var ms = new MemoryStream())
+                {
+                    fs.CopyTo(ms);
+                    bytes = ms.ToArray();
+                }
+                if (bytes.Length == 0) return;
+                if (_art == null || !_art.SequenceEqual(bytes))
+                {
+                    _art = bytes;
+                    _artMime = best.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+                    _artId++;
+                }
+            }
+            catch { /* the cache is being rewritten: try again on the next read */ }
         }
 
         public static object Art()
