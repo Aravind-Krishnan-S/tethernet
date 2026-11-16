@@ -488,6 +488,9 @@ async function listen() {
   const hosts = new Set();
   for (const b of BIND) {
     if (b === 'tailscale') {
+      // With Tailscale built into the app the tailnet address belongs to its own virtual network: it is not an address of
+      // this PC, so it can't be bound (and needn't be: the app's Tailscale hands tailnet traffic to the loopback address).
+      if (process.env.TETHER_TSNET_STATUS) continue;
       const self = await ts.selfDevice();
       const ip4 = self?.ips.find((ip) => ip.includes('.'));
       if (ip4) hosts.add(ip4); else console.warn('Tailscale IP not available; skipping direct tailnet bind.');
@@ -497,6 +500,11 @@ async function listen() {
     const server = http.createServer((req, res) => handle(req, res).catch((e) => { console.error(e); send(res, 500, { error: 'Server error' }); }));
     server.on('upgrade', onUpgrade);
     server.on('error', (e) => {
+      // An extra address that isn't this PC's (a stale TETHER_BIND, say) must not take the whole hub down with it.
+      if (e.code === 'EADDRNOTAVAIL' && !['127.0.0.1', 'localhost', '::1'].includes(host) && servers.length > 1) {
+        console.warn(`Not listening on ${host}: it isn't an address of this computer.`);
+        return;
+      }
       console.error(e.code === 'EADDRINUSE'
         ? `Port ${PORT} on ${host} is already in use — is Tethernet already running? Set TETHER_PORT to use another port.`
         : `Couldn't listen on ${host}:${PORT}: ${e.message}`);
