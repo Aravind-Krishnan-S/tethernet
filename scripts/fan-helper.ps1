@@ -1,7 +1,8 @@
 # Reads fan speeds from the ASUS ACPI interface and writes them to %ProgramData%\Tether\fans.json every few seconds.
 # Runs elevated (SYSTEM) because Windows only lets administrators use this interface.
 #
-# By default it only READS (DSTS is "device status"): the fan speeds and the laptop's current performance mode.
+# By default it only READS (DSTS is "device status"): the fan speeds, the laptop's current performance mode and its CPU
+# and GPU temperature sensors (the ones Armoury Crate and G-Helper show).
 # If an administrator installed it with -AllowFanMode, it also accepts one kind of request:
 # %ProgramData%\Tether\requests\fan-mode.txt containing exactly "silent", "balanced", "turbo", "manual" or
 # "learn-manual". Anything else is ignored. It never runs commands, never reads other files, and never sets fan speeds.
@@ -24,6 +25,8 @@ $requests = Join-Path $dir 'requests'
 # Device ids used by ASUS laptops (same ones Armoury Crate and G-Helper read).
 $devices = [ordered]@{ 'CPU fan' = 0x00110013; 'GPU fan' = 0x00110014; 'Middle fan' = 0x00110031 }
 $PERF_MODE = 0x00120075 # the firmware's performance (fan) mode; values as G-Helper uses them
+$TEMP_CPU = 0x00120094 # the laptop's own temperature sensors, in degrees C (ids as G-Helper uses them)
+$TEMP_GPU = 0x00120097
 $perfValues = @{ balanced = 0; turbo = 1; silent = 2 }
 $manualFile = Join-Path $dir 'manual-mode.txt' # written by this helper only (the folder is not writable by normal users)
 $perf = $null # what this helper last set: @{ key; at } or @{ error }
@@ -57,6 +60,19 @@ function Read-AsusFans($inst) {
       if ($v -ne 0xFFFFFFFE -and ($v -band 0x10000)) { @{ name = $name; rpm = [int](($v -band 0xFFFF) * 100); percent = $null } }
     } catch { }
   }
+}
+
+# A temperature in degrees C, or $null. Like the fans: 0x10000 set = the sensor exists; implausible values are dropped.
+function Read-Temp($inst, $id) {
+  try {
+    $r = Invoke-CimMethod -InputObject $inst -MethodName DSTS -Arguments @{ Device_ID = [uint32]$id }
+    $v = [uint32]$r.device_status
+    if ($v -ne 0xFFFFFFFE -and ($v -band 0x10000)) {
+      $t = [int]($v -band 0xFFFF)
+      if ($t -gt 0 -and $t -lt 125) { return $t }
+    }
+  } catch { }
+  return $null
 }
 
 function Test-Reparse($path) { (Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint }
@@ -101,7 +117,7 @@ while ($true) {
     $inst = Get-CimInstance -Namespace root\wmi -ClassName AsusAtkWmi_WMNB
     Invoke-FanRequest $inst
     $fans = @(Read-AsusFans $inst)
-    $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; perfNow = (Read-PerfMode $inst); manualValue = (Read-ManualValue); fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
+    $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; perfNow = (Read-PerfMode $inst); temps = @{ cpu = (Read-Temp $inst $TEMP_CPU); gpu = (Read-Temp $inst $TEMP_GPU) }; manualValue = (Read-ManualValue); fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
     # Write to a temp name then move, so Tethernet never reads a half-written file.
     $tmp = "$out.tmp"; [IO.File]::WriteAllText($tmp, $json); Move-Item -Force $tmp $out
   } catch { }

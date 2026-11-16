@@ -271,7 +271,7 @@ export function mount(main) {
   function renderPerf(s) {
     if (!s) return;
     setValue(rows.cpu.value, pct(s.cpu));
-    rows.cpu.detail.textContent = `${s.cores} logical cores`;
+    rows.cpu.detail.textContent = `${s.cores} logical cores` + (s.temps?.cpu != null ? ` · ${Math.round(s.temps.cpu)} °C` : '');
     const memPct = (s.mem.used / s.mem.total) * 100;
     setValue(rows.mem.value, pct(memPct));
     rows.mem.detail.textContent = `${bytes(s.mem.used)} of ${bytes(s.mem.total)} in use`;

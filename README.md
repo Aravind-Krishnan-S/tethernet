@@ -325,6 +325,11 @@ never appears, the panel says so and shows the exact command to paste into an ad
 script lives in a folder only administrators can change, it accepts exactly three words (`silent`, `balanced`,
 `turbo`) and ignores anything else, and Tethernet itself always runs as a normal user.
 
+**Temperatures:** the GPU's temperature comes from the NVIDIA driver. Windows itself gives a normal program no CPU
+temperature, so on ASUS laptops the same helper also reads the laptop's own CPU sensor (the one Armoury Crate and
+G-Helper show) and Tethernet shows it on the Live page (CPU row) and in the desk panel's Processor card. Without the
+helper there's simply no CPU temperature.
+
 The profile switch has four buttons: **Silent**, **Performance**, **Turbo** and **Manual**, the same ones the ASUS fan
 key cycles through. The switch follows the fan key too: press it and the highlighted profile changes. **Manual** uses
 the manual profile you already set up in Armoury Crate. Its firmware value differs between laptop models, so Tethernet

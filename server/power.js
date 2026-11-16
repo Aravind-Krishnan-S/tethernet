@@ -120,6 +120,26 @@ export function elevateFan(action) {
   return requestView();
 }
 
+let lastTemps = null, lastTempsAt = 0;
+/**
+ * The laptop's own CPU and GPU temperature sensors, read by the ASUS helper (the same ones Armoury Crate and G-Helper show),
+ * or null if the helper isn't installed or not running. Windows itself gives a normal program no CPU temperature.
+ */
+export function helperTemps() {
+  if (process.platform !== 'win32') return null;
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(HELPER_DIR, 'fans.json'), 'utf8'));
+    if (Date.now() - j.at > 30_000 || !j.temps) return null; // the helper isn't running
+    const n = (v) => (Number.isFinite(v) && v > 0 && v < 125 ? v : null);
+    lastTemps = { cpu: n(j.temps.cpu), gpu: n(j.temps.gpu), source: 'ASUS helper' };
+    lastTempsAt = Date.now();
+    return lastTemps;
+  } catch {
+    // the helper may be writing the file this very moment: keep the last reading for a few seconds rather than flicker
+    return lastTemps && Date.now() - lastTempsAt < 10_000 ? lastTemps : null;
+  }
+}
+
 const FIRMWARE_KEYS = { 0: 'balanced', 1: 'turbo', 2: 'silent' }; // the three modes every ASUS firmware has (as G-Helper uses them)
 
 /** Fan control works only when an administrator installed the helper with -AllowFanMode. */

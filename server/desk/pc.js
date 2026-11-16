@@ -48,7 +48,7 @@ export function snapshot() {
     .sort((a, b) => (a[0].integrated - b[0].integrated) || ((b[0].vramTotal ?? 0) - (a[0].vramTotal ?? 0)) || (a[1] - b[1])).map(([g]) => g);
   return {
     cpu: r1(l.cpu),
-    cpuTemp: null, // Tethernet does not read CPU temperature sensors
+    cpuTemp: l.temps?.cpu ?? null, // from the ASUS helper (server/power.js helperTemps); null without it
     cpuName: os.cpus()[0]?.model.trim() || '',
     ramUsedGb: r1(l.mem.used / GB),
     ramTotalGb: r1(l.mem.total / GB),

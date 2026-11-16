@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "public/js/views/live.js": {
-    "mtime": 1794842751.9839354,
-    "seen": 1794843054.815169,
-    "ast_hash": "58db917d071bd187ff592fe8eaae41d5",
+    "mtime": 1794844050.2879336,
+    "seen": 1794844289.8327074,
+    "ast_hash": "d491694c0551eb4bd6f8ea1d6b35f20e",
     "semantic_hash": ""
   },
   "public/js/views/more.js": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "server/metrics.js": {
-    "mtime": 1794204151.9220128,
-    "seen": 1794204469.0331707,
-    "ast_hash": "9814658c27af289fd06b94d200eea11b",
+    "mtime": 1794844050.2872767,
+    "seen": 1794844289.8327074,
+    "ast_hash": "2f7d851d8195ba8e246393b7ae995066",
     "semantic_hash": ""
   },
   "server/ps/apps.ps1": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794842904.8510897,
-    "seen": 1794843054.815169,
-    "ast_hash": "1629f1ec0121d0c6aaa2751bc992f819",
+    "mtime": 1794844280.6815386,
+    "seen": 1794844289.8327074,
+    "ast_hash": "f6184485d2d9129f003a41f26540e889",
     "semantic_hash": ""
   },
   "public/index.html": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "scripts/fan-helper.ps1": {
-    "mtime": 1794842692.8169453,
-    "seen": 1794843054.815169,
-    "ast_hash": "3fcb9c6564848cb490719951af74987d",
+    "mtime": 1794844050.2862754,
+    "seen": 1794844289.8327074,
+    "ast_hash": "1007a2e37c56f7147c8a2d60256d6569",
     "semantic_hash": ""
   },
   "scripts/install-fan-helper.ps1": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794843167.3568177,
-    "seen": 1794843376.1907144,
-    "ast_hash": "266ce868101e904714d07fd5098952f4",
+    "mtime": 1794844066.97489,
+    "seen": 1794844289.8327074,
+    "ast_hash": "dfbd2e07581f2aabb290d3d1ff9febac",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "server/power.js": {
-    "mtime": 1794842726.5732162,
-    "seen": 1794843054.815169,
-    "ast_hash": "3650500cee131ca722bdeb2a64dd0276",
+    "mtime": 1794844050.2862754,
+    "seen": 1794844289.8327074,
+    "ast_hash": "b254ebdf6c2f12b343b5572ec61f9237",
     "semantic_hash": ""
   },
   "server/ps/power-set.ps1": {
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/main.js": {
-    "mtime": 1794840860.6088674,
-    "seen": 1794841138.6002688,
-    "ast_hash": "c3d88528fee899d4277f46a47da8364b",
+    "mtime": 1794844050.2879336,
+    "seen": 1794844289.8327074,
+    "ast_hash": "ed2c6a2dcfabce42026cc536412c9d38",
     "semantic_hash": ""
   },
   "public/desk/panel/registry.js": {
@@ -1320,9 +1320,9 @@
     "semantic_hash": ""
   },
   "server/desk/pc.js": {
-    "mtime": 1794816627.7223654,
-    "seen": 1794817111.681886,
-    "ast_hash": "bb25db273e8aedce58561dd091b4a9f9",
+    "mtime": 1794844050.2872767,
+    "seen": 1794844289.8327074,
+    "ast_hash": "fbdb89847b33545e2b7a89ae3df9198f",
     "semantic_hash": ""
   },
   "server/desk/ping.js": {
@@ -1467,6 +1467,12 @@
     "mtime": 1794843167.0312943,
     "seen": 1794843376.1907144,
     "ast_hash": "f7d784478ed8ab3f0f31a793084a9d78",
+    "semantic_hash": ""
+  },
+  "test/temps.test.mjs": {
+    "mtime": 1794844066.6356757,
+    "seen": 1794844289.8327074,
+    "ast_hash": "4bac0eced8eb1dab6a70f337de3bddc3",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

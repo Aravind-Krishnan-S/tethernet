@@ -6,6 +6,7 @@ import path from 'node:path';
 import { db } from './db.js';
 import { PS_DIR } from './config.js';
 import { computeGpu, resetGpu } from './gpu.js';
+import { helperTemps } from './power.js';
 import { listOf } from './util.js';
 
 const TICK_MS = 2000;
@@ -145,6 +146,7 @@ function handleTick(raw) {
     power: powerInfo(slow.power),
     uptime: os.uptime(),
     gpus: gpu.gpus,
+    temps: helperTemps(), // { cpu, gpu, source } from the ASUS helper, or null
     apps: apps.sort((a, b) => b.cpu - a.cpu || b.mem - a.mem),
   };
 
