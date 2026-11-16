@@ -148,6 +148,19 @@ try {
   await req('PUT', API + '/settings', noKill.json);
   ok((await req('POST', API + '/procs/kill?name=notepad')).status === 403, 'ending processes needs a processes widget that allows it');
 
+  // --- fans card: speeds and the profile switch (never sends a real profile: only refusals are exercised) ---
+  r = await req('GET', API + '/fans');
+  ok(r.status === 200 && Array.isArray(r.json?.fans) && r.json?.profile && Array.isArray(r.json.profile.modes) && r.json.profile.modes.map((m) => m.key).join() === 'silent,balanced,turbo',
+    'fans card data: speeds plus the three profiles in order', r.text);
+  ok(typeof r.json.profile.allowed === 'boolean' && typeof r.json.profile.available === 'boolean', 'fans card says whether profile control is on');
+  ok((await req('POST', API + '/fan?mode=bogus')).status === 400, 'an unknown fan profile is refused');
+  ok((await req('POST', API + '/fan')).status === 400, 'a fan profile is required');
+  const fanCfg = (await req('GET', API + '/settings')).json;
+  fanCfg.pages[0].widgets.push({ id: 'fans-off', type: 'fans', x: 0, y: 0, w: 4, h: 3, options: { profile: false } });
+  fanCfg.pages = fanCfg.pages.map((pg) => ({ ...pg, widgets: pg.widgets.filter((w) => w.type !== 'fans' || w.id === 'fans-off') }));
+  await req('PUT', API + '/settings', fanCfg);
+  ok((await req('POST', API + '/fan?mode=silent')).status === 403, 'the profile switch is refused when every Fans card turned it off');
+
   // --- stubs ---
   ok((await req('GET', API + '/catalog')).json?.cols === 12, 'catalog');
   ok((await req('GET', API + '/lan')).json?.handledBy === 'tethernet', 'pairing is handled by Tethernet');

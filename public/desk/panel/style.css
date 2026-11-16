@@ -1074,3 +1074,25 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 .gd-chips { margin: 8px 0 0; justify-content: flex-start; max-height: 48px; }
 @container (max-height: 190px) { .w-gpu .gd-chips { display: none; } }
 @container (max-height: 120px) { .w-gpu .gd-rows .meter:nth-child(n+2) { display: none; } }
+
+/* ---------- fans (Tethernet): speeds and the profile switch in one card ---------- */
+.w-fans { padding: clamp(8px, 4cqh, 16px) clamp(10px, 3cqw, 18px); display: flex; flex-direction: column; gap: clamp(6px, 3cqh, 12px); }
+.w-fans .fan-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; overflow: hidden; }
+.w-fans .fan-note { color: var(--muted); font-size: clamp(11px, 5cqh, 13px); line-height: 1.4; text-wrap: pretty; }
+.w-fans .meter { --c: rgb(var(--ambient)); }
+/* the middle button ("Performance") is the longest word, so it gets the most room */
+.fan-profile { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 6px; flex: none; }
+.fan-profile > .fan-note { grid-column: 1 / -1; }
+.fan-mode {
+  min-width: 0; padding: clamp(6px, 3cqh, 10px) 2px; border-radius: 10px; font-size: clamp(10.5px, 4.4cqw, 14px);
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color .15s, border-color .15s;
+}
+.fan-mode.on { border-color: rgba(var(--ambient), .8); background: rgba(var(--ambient), .18); font-weight: 600; }
+.fan-mode:disabled { opacity: .6; }
+@container (max-height: 120px) { .w-fans .fan-profile { display: none; } }
+
+/* Tethernet: long names in the meter rows (GPU names) shorten with an ellipsis instead of colliding with the figures */
+.meter .m-row { gap: 8px; }
+.meter .m-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter .m-row > span:last-child { flex: none; white-space: nowrap; }

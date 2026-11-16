@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/main.js": {
-    "mtime": 1794839511.4355807,
-    "seen": 1794839746.533187,
-    "ast_hash": "ed60fb506d7d9175d1d2fd6b19271f49",
+    "mtime": 1794840860.6088674,
+    "seen": 1794841138.6002688,
+    "ast_hash": "c3d88528fee899d4277f46a47da8364b",
     "semantic_hash": ""
   },
   "public/desk/panel/registry.js": {
@@ -1188,15 +1188,15 @@
     "semantic_hash": ""
   },
   "server/desk/catalog/templates.json": {
-    "mtime": 1794816090.6250904,
-    "seen": 1794816401.6777482,
-    "ast_hash": "2d25f10070655e143fe37e91613f4ecb",
+    "mtime": 1794840952.2751844,
+    "seen": 1794841138.6002688,
+    "ast_hash": "dc53b6d7f0d487d042e3a571cafcfb2e",
     "semantic_hash": ""
   },
   "server/desk/catalog/widgets.json": {
-    "mtime": 1794816090.5976503,
-    "seen": 1794816401.6777482,
-    "ast_hash": "83b1c769159c35638a509b10f1897fd7",
+    "mtime": 1794840851.3194025,
+    "seen": 1794841138.6002688,
+    "ast_hash": "c69d94d0a7729ba1053a80c34efa34ab",
     "semantic_hash": ""
   },
   "server/desk/controls.js": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "server/desk/index.js": {
-    "mtime": 1794817257.0770698,
-    "seen": 1794838872.589281,
-    "ast_hash": "dfa9f15cf9feab198a92bfe442876c85",
+    "mtime": 1794840843.5381663,
+    "seen": 1794841138.6002688,
+    "ast_hash": "b4f6685860e85bfb992a02b62112b834",
     "semantic_hash": ""
   },
   "server/desk/native/index.js": {
@@ -1368,9 +1368,9 @@
     "semantic_hash": ""
   },
   "test/desk.test.mjs": {
-    "mtime": 1794816966.628314,
-    "seen": 1794817111.681886,
-    "ast_hash": "948099e99890bc561ff3b93588b9820e",
+    "mtime": 1794841110.0750628,
+    "seen": 1794841138.6002688,
+    "ast_hash": "4edda70837cbfd99de7ba1ac1bce62fe",
     "semantic_hash": ""
   },
   "public/desk/editor/LICENSE-PhoneBox.txt": {
@@ -1437,6 +1437,18 @@
     "mtime": 1794817485.8321412,
     "seen": 1794838872.589281,
     "ast_hash": "424ca17caf98f722cbd5e4280369b7d0",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/fans.js": {
+    "mtime": 1794841079.6404867,
+    "seen": 1794841138.6002688,
+    "ast_hash": "c6bbcdccf2985b0e8945f6a5c7c7bd3d",
+    "semantic_hash": ""
+  },
+  "server/desk/fans.js": {
+    "mtime": 1794840843.129904,
+    "seen": 1794841138.6002688,
+    "ast_hash": "86df7db80518c2c73d800a5e2b72297c",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

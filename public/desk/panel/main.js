@@ -12,6 +12,7 @@ import './widgets/pc.js';
 import './widgets/sky.js';
 import './widgets/web.js';
 import './widgets/controls.js';
+import './widgets/fans.js';
 
 // PhoneBox desk panel. Pages are 12 × 6 grids of widgets, designed in the agent's settings page.
 // Tethernet: the panel talks to the hub's desk API (/api/desk/*), same origin, signed in with the Tethernet session cookie

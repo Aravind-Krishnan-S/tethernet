@@ -4,6 +4,7 @@
 import * as core from './core.js';
 import * as controlsMod from './controls.js';
 import * as aiMod from './ai.js';
+import * as fansMod from './fans.js';
 import * as ping from './ping.js';
 import * as rules from './rules.js';
 import * as calendar from './calendar.js';
@@ -15,7 +16,7 @@ import { httpError } from './util.js';
 const MAX_JSON = 1 << 20;
 
 // Core first so its contract holds; other workers' routes next; fallbacks (approvals) only if nobody else answers.
-const ROUTES = [...core.routes, ...(controlsMod.routes || []), ...(aiMod.routes || []), ...core.fallbackRoutes];
+const ROUTES = [...core.routes, ...fansMod.routes, ...(controlsMod.routes || []), ...(aiMod.routes || []), ...core.fallbackRoutes];
 
 async function readBody(req, limit) {
   const declared = Number(req.headers['content-length']);
