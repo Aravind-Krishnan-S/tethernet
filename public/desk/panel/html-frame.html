@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Shell for the Custom HTML widget. Served with its own CSP (server/index.js): sandboxed, so it can't reach the hub,
+     the panel or Tethernet's sign-in; the panel sends the widget's HTML here once, then the data it subscribes to. -->
+<meta charset="utf-8">
+<script>
+(function () {
+  var done = false;
+  addEventListener('message', function (e) {
+    var m = e.data;
+    if (done || e.source !== parent || !m || m.phonebox !== 'html' || typeof m.html !== 'string') return;
+    done = true;
+    document.open(); document.write(m.html); document.close();
+    parent.postMessage({ phonebox: 'written' }, '*');
+  });
+  parent.postMessage({ phonebox: 'ready' }, '*');
+})();
+</script>

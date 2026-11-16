@@ -5,7 +5,7 @@ import { WebSocketServer } from 'ws';
 import { ROOT, PUBLIC_DIR, PORT, BIND } from './config.js';
 import { prune, getSetting, setSetting } from './db.js';
 import * as auth from './auth.js';
-import { hostAllowed, applyHeaders, rateLimit, audit, recentAudit, verifyAudit } from './security.js';
+import { CSP, WIDGET_FRAME_CSP, hostAllowed, applyHeaders, rateLimit, audit, recentAudit, verifyAudit } from './security.js';
 import { metrics, latest, live, startSampler, stopSampler, systemInfo, history, topApps } from './metrics.js';
 import * as apps from './apps.js';
 import * as term from './terminal.js';
@@ -19,6 +19,8 @@ import * as friends from './friends.js';
 import * as power from './power.js';
 import * as tiles from './tiles.js';
 import * as grid from './grid.js';
+import * as desk from './desk/index.js';
+import * as spotify from './desk/integrations/spotify.js';
 import QRCode from 'qrcode';
 import { spawn } from 'node:child_process';
 import { startLocalWorker, stopLocalWorker, restartLocalWorker } from './localworker.js';
@@ -50,7 +52,7 @@ const ICONS = [
   'clipboard-paste', 'a-arrow-up', 'a-arrow-down', 'app-window', 'navigation', 'loader-circle', 'server', 'globe', 'radio-tower',
   'key-round', 'settings', 'circle-x', 'square-x', 'corner-down-left',
   'download', 'upload', 'folder', 'folder-plus', 'file', 'file-text', 'file-image', 'file-video', 'file-audio', 'file-archive', 'pencil', 'trash-2',
-  'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole',
+  'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole', 'layout-dashboard',
 ];
 
 function buildSprite() {
@@ -320,6 +322,33 @@ async function handle(req, res) {
     }
   }
 
+  // Desk panel API (PhoneBox-compatible, see docs/DESK.md). Signed-in sessions; webhooks may also use an API key.
+  if (url.pathname === '/api/desk' || url.pathname.startsWith('/api/desk/')) {
+    try {
+      const sub = url.pathname.slice('/api/desk'.length);
+      const webhook = /^\/(push(\/|$)|notify$|goto\/|refresh$)/.test(sub) && req.method !== 'GET';
+      const key = webhook ? ai.authKey(req) : null;
+      // Claude Code's permission hook (curl on this computer, see server/desk/ai-hook.js): no session, but only from
+      // this computer, never from a web page (no Origin; JSON, which a page can't send cross-site without a preflight).
+      const hook = sub === '/claude/hook-event' && req.method === 'POST' && auth.isLocal(req) && !req.headers.origin &&
+        /^application\/json\b/i.test(req.headers['content-type'] || '');
+      // Spotify's OAuth redirect comes back to this computer's address without the session cookie (another host name):
+      // accepted only with a state value this hub issued moments ago and a code, which does nothing else.
+      const spotifyBack = sub === '/controls/spotify/callback' && req.method === 'GET' && auth.isLocal(req) &&
+        spotify.hasPendingState(url.searchParams.get('state'));
+      if (!key && !hook && !spotifyBack) {
+        if (req.method !== 'GET' && !auth.sameOrigin(req)) return send(res, 403, { error: 'Cross-site request blocked.' });
+        if (!auth.session(req)) return send(res, 401, { error: 'Sign in first.' });
+      }
+      const ctx = { client: key ? key.name : 'session', via: key ? 'key' : 'session', ip: auth.clientIp(req), local: auth.isLocal(req) };
+      return await desk.handle(req, res, url, ctx);
+    } catch (e) {
+      if (!e.status) console.error('desk', url.pathname, e);
+      if (res.headersSent) return res.destroy();
+      return send(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong on the laptop. Check the Tethernet console.' });
+    }
+  }
+
   if (url.pathname.startsWith('/api/')) {
     const key = `${req.method} ${url.pathname}`;
     const kind = routes[key] ? 'json' : rawRoutes[key] ? 'raw' : bearerRoutes[key] ? 'bearer' : signedRoutes[key] ? 'signed' : null;
@@ -383,6 +412,25 @@ async function handle(req, res) {
   let decoded;
   try { decoded = decodeURIComponent(url.pathname); } catch { return send(res, 400, { error: 'Bad path' }); }
   const safe = path.normalize(decoded).replace(/^([/\\])+/, '');
+  // The desk panel is its own app: /desk/… is the panel, /desk/editor/… its layout editor.
+  const deskRoot = /^desk([/\\]|$)/.test(safe) ? path.join(PUBLIC_DIR, 'desk', /^desk[/\\]editor([/\\]|$)/.test(safe) ? '' : 'panel') : null;
+  if (deskRoot) {
+    // Relative links in the panel need the trailing slash.
+    if (url.pathname === '/desk' || url.pathname === '/desk/editor') { res.writeHead(302, { Location: `${url.pathname}/${url.search}` }); return res.end(); }
+    const rel = safe.replace(/^desk[/\\]?/, '');
+    let file = path.join(deskRoot, rel);
+    if (!file.startsWith(path.join(PUBLIC_DIR, 'desk') + path.sep)) return send(res, 404, { error: 'Not found' });
+    if (!path.extname(file)) file = path.join(file, 'index.html');
+    if (rel === 'html-frame.html') {
+      res.setHeader('Content-Security-Policy', WIDGET_FRAME_CSP);
+      res.removeHeader('X-Frame-Options'); // framed by the panel (same origin); frame-ancestors still limits it to that
+    } else {
+      // The editor shows the panel in a live preview, so desk pages may be framed by Tethernet's own pages (only).
+      res.setHeader('Content-Security-Policy', CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+    return sendFile(res, file);
+  }
   let file = path.join(PUBLIC_DIR, safe);
   if (!file.startsWith(PUBLIC_DIR + path.sep) || !path.extname(file)) file = path.join(PUBLIC_DIR, 'index.html');
   sendFile(res, file);
@@ -455,6 +503,7 @@ startSampler();
 await listen();
 hub.startHub();
 startLocalWorker();
+desk.start();
 
 // Started by the Tethernet app: stop when the app goes away (its end of our stdin closes), even if it crashed.
 if (process.env.TETHER_EXIT_WITH_STDIN === '1') {
@@ -476,6 +525,6 @@ setInterval(refreshLocations, 15 * 60_000);
 
 if (!auth.hasPasscode()) console.log(`\nFirst run: open http://localhost:${PORT} on this laptop to set a passcode.\n`);
 
-function shutdown(code = 0) { stopSampler(); grid.shutdown(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
+function shutdown(code = 0) { stopSampler(); grid.shutdown(); desk.stop(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));

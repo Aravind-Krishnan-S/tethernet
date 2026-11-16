@@ -9,4 +9,7 @@ Third-party components keep their own licenses:
 - Tauri (Apache-2.0 / MIT), WebView2 runtime (Microsoft)
 - ws, node-pty, xterm.js, Leaflet, uPlot, Lucide icons, qrcode (MIT / ISC / BSD-2-Clause)
 - AndroidX WebKit (Apache-2.0), gomobile (BSD-3-Clause)
+- PhoneBox (MIT, Copyright (c) 2026 Ersin KOÇ, github.com/ersinkoc/phonebox): the desk panel, its widgets, the Control
+  Deck and the layout editor are adapted from it (public/desk/, server/desk/, apps/android DeskBridge.kt); its license
+  is in public/desk/panel/LICENSE-PhoneBox.txt
 Map tiles © OpenStreetMap contributors (ODbL).

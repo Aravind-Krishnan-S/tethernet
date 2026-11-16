@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "public/js/main.js": {
-    "mtime": 1794217935.669649,
-    "seen": 1794227864.6096315,
-    "ast_hash": "69739f234617db4803c3a9584dfc1cb4",
+    "mtime": 1794816297.5954251,
+    "seen": 1794816401.6777482,
+    "ast_hash": "1809c8a4e8a8d7b5f477378d1051c220",
     "semantic_hash": ""
   },
   "public/js/state.js": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794229232.3142655,
-    "seen": 1794229939.7375727,
-    "ast_hash": "96bb377f34936f9b4b42419156e45991",
+    "mtime": 1794838570.058115,
+    "seen": 1794838872.589281,
+    "ast_hash": "29a2e6837987d44024b9b8d5e2a8257e",
     "semantic_hash": ""
   },
   "server/localworker.js": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794229923.684155,
-    "seen": 1794229939.7375727,
-    "ast_hash": "a1996375319b11fc6e99b5efd81eeeee",
+    "mtime": 1794838859.9009166,
+    "seen": 1794838872.589281,
+    "ast_hash": "b48294a98a4683e0927339fada8e12e8",
     "semantic_hash": ""
   },
   "public/index.html": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "server/security.js": {
-    "mtime": 1794217985.162669,
-    "seen": 1794227864.6096315,
-    "ast_hash": "aeef5980793b413fefeb01b4bced7490",
+    "mtime": 1794816455.0638945,
+    "seen": 1794817111.681886,
+    "ast_hash": "28f76080b993482eae5ed84f90c85d77",
     "semantic_hash": ""
   },
   "test/bench.mjs": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794229551.5988007,
-    "seen": 1794229939.7375727,
-    "ast_hash": "b00818b35debe8e7a702f89ed90d2f21",
+    "mtime": 1794817575.0332658,
+    "seen": 1794838872.589281,
+    "ast_hash": "161e1b193671cc2058d6d62cdb1871bf",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "apps/android/app/src/main/java/net/tethernet/app/MainActivity.kt": {
-    "mtime": 1794218054.7203143,
-    "seen": 1794227864.6096315,
-    "ast_hash": "61b136adb5a4c8742c0c459a1d7ca893",
+    "mtime": 1794816388.8691163,
+    "seen": 1794816401.6777482,
+    "ast_hash": "26aac75218dbe618756c627e53dc3246",
     "semantic_hash": ""
   },
   "apps/android/build.gradle.kts": {
@@ -594,9 +594,9 @@
     "semantic_hash": ""
   },
   "apps/windows/ui/start.js": {
-    "mtime": 1794216332.491822,
-    "seen": 1794217464.8311763,
-    "ast_hash": "31ba39230b46649f3a1f46eb87945bc7",
+    "mtime": 1794290902.9467065,
+    "seen": 1794816401.6777482,
+    "ast_hash": "dfb16d3a0877b96391b9159ded000886",
     "semantic_hash": ""
   },
   "apps/README.md": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "apps/windows/ui/index.html": {
-    "mtime": 1794211680.3267832,
-    "seen": 1794213188.1809778,
-    "ast_hash": "59c462789713f3851650a6e87b6c9a9e",
+    "mtime": 1794290902.782816,
+    "seen": 1794816401.6777482,
+    "ast_hash": "2f5a4456c1e69f471b3047ebe80ac772",
     "semantic_hash": ""
   },
   "apps/android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
@@ -1089,6 +1089,354 @@
     "mtime": 1794229548.4118125,
     "seen": 1794229939.7375727,
     "ast_hash": "0720f7ce7fca30ea6796fa6d1a96a17e",
+    "semantic_hash": ""
+  },
+  "apps/android/app/src/main/java/net/tethernet/app/DeskBridge.kt": {
+    "mtime": 1794816381.8637457,
+    "seen": 1794816401.6777482,
+    "ast_hash": "891d5852559c69cfb22559565a3814fe",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/appearance.js": {
+    "mtime": 1794816328.1709185,
+    "seen": 1794816401.6777482,
+    "ast_hash": "a1598d75dbd3edab31452424ab2c6ff7",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/i18n.js": {
+    "mtime": 1794816364.5799391,
+    "seen": 1794816401.6777482,
+    "ast_hash": "126963fc473429e84da401d85fc151cf",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/main.js": {
+    "mtime": 1794816384.7162192,
+    "seen": 1794816401.6777482,
+    "ast_hash": "0d0396fd98210cd52682f2c89b4406e1",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/registry.js": {
+    "mtime": 1794816328.173957,
+    "seen": 1794816401.6777482,
+    "ast_hash": "174afa3ca27df8f2e895d9506f71273f",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/webview-warn.js": {
+    "mtime": 1794816337.408709,
+    "seen": 1794816401.6777482,
+    "ast_hash": "0e2cf4efc06fc6d23c539c55b96f428b",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/basic.js": {
+    "mtime": 1794816328.174956,
+    "seen": 1794816401.6777482,
+    "ast_hash": "8d753d321c85a41702f0766050976f62",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/controls.js": {
+    "mtime": 1794816328.174956,
+    "seen": 1794816401.6777482,
+    "ast_hash": "d3d5369580845e33a622f6f726a3f742",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/helpers.js": {
+    "mtime": 1794816328.175964,
+    "seen": 1794816401.6777482,
+    "ast_hash": "4cbc5cb1b6b62312a56e21d96197d809",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/pc.js": {
+    "mtime": 1794816455.0638945,
+    "seen": 1794817111.681886,
+    "ast_hash": "0104c272610868e36320cb99883e4628",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/sky.js": {
+    "mtime": 1794816328.1769495,
+    "seen": 1794816401.6777482,
+    "ast_hash": "bbc74cc3f5e3e592ae739aee200592d5",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/stack.js": {
+    "mtime": 1794816328.1769495,
+    "seen": 1794816401.6777482,
+    "ast_hash": "b665b5728750ce267e34f9225ecd94ca",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/time.js": {
+    "mtime": 1794816328.1774633,
+    "seen": 1794816401.6777482,
+    "ast_hash": "85fa4ca5733ad4f96a0a73f0c648b3e5",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/web.js": {
+    "mtime": 1794816364.5779233,
+    "seen": 1794816401.6777482,
+    "ast_hash": "f045526d4a405b0d9de9d1ca9b083ad4",
+    "semantic_hash": ""
+  },
+  "server/desk/ai.js": {
+    "mtime": 1794816635.0680914,
+    "seen": 1794817111.681886,
+    "ast_hash": "4f8b45a1a4a8de0996c6aa884f91e83d",
+    "semantic_hash": ""
+  },
+  "server/desk/catalog/config.default.json": {
+    "mtime": 1794816090.713512,
+    "seen": 1794816401.6777482,
+    "ast_hash": "bc5104d7ccc351472780e126f1ce42c8",
+    "semantic_hash": ""
+  },
+  "server/desk/catalog/templates.json": {
+    "mtime": 1794816090.6250904,
+    "seen": 1794816401.6777482,
+    "ast_hash": "2d25f10070655e143fe37e91613f4ecb",
+    "semantic_hash": ""
+  },
+  "server/desk/catalog/widgets.json": {
+    "mtime": 1794816090.5976503,
+    "seen": 1794816401.6777482,
+    "ast_hash": "83b1c769159c35638a509b10f1897fd7",
+    "semantic_hash": ""
+  },
+  "server/desk/controls.js": {
+    "mtime": 1794817411.187173,
+    "seen": 1794838872.589281,
+    "ast_hash": "e66fa050e98478aa03e39c5899cc5214",
+    "semantic_hash": ""
+  },
+  "server/desk/index.js": {
+    "mtime": 1794817257.0770698,
+    "seen": 1794838872.589281,
+    "ast_hash": "dfa9f15cf9feab198a92bfe442876c85",
+    "semantic_hash": ""
+  },
+  "server/desk/native/index.js": {
+    "mtime": 1794816857.0048015,
+    "seen": 1794817111.681886,
+    "ast_hash": "1718fad501f09b4ea8aeeb86de646769",
+    "semantic_hash": ""
+  },
+  "docs/DESK.md": {
+    "mtime": 1794816418.7405114,
+    "seen": 1794817111.681886,
+    "ast_hash": "ef1a0618a6dcb7478bda4e9e7f42badf",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/LICENSE-PhoneBox.txt": {
+    "mtime": 1794816291.6123943,
+    "seen": 1794816401.6777482,
+    "ast_hash": "e4443908938a9874641f05d7b5d2ea0f",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/index.html": {
+    "mtime": 1794816337.4097185,
+    "seen": 1794816401.6777482,
+    "ast_hash": "1bf58ca730dfedb6b5a7e17b27685c79",
+    "semantic_hash": ""
+  },
+  "public/desk/editor/editor.js": {
+    "mtime": 1794816574.0567527,
+    "seen": 1794817111.681886,
+    "ast_hash": "6fde4a2a4165558fef154703a38ba06f",
+    "semantic_hash": ""
+  },
+  "server/desk/ai-hook.js": {
+    "mtime": 1794816549.6440437,
+    "seen": 1794817111.681886,
+    "ast_hash": "35607e605b52fb6913462260e426e349",
+    "semantic_hash": ""
+  },
+  "server/desk/ai-quota.js": {
+    "mtime": 1794816624.7748432,
+    "seen": 1794817111.681886,
+    "ast_hash": "d0e8948fcb4dedfdd8bed73bfefcb48f",
+    "semantic_hash": ""
+  },
+  "server/desk/ai-util.js": {
+    "mtime": 1794816404.0307817,
+    "seen": 1794817111.681886,
+    "ast_hash": "64515351c787a64d3a6c52a053a311b3",
+    "semantic_hash": ""
+  },
+  "server/desk/ai-work.js": {
+    "mtime": 1794816549.7118857,
+    "seen": 1794817111.681886,
+    "ast_hash": "74e598686c5a957e064b67a1eada3359",
+    "semantic_hash": ""
+  },
+  "server/desk/calendar.js": {
+    "mtime": 1794816745.4721134,
+    "seen": 1794817111.681886,
+    "ast_hash": "c92aba026ff8b697d5743b866655d779",
+    "semantic_hash": ""
+  },
+  "server/desk/charge.js": {
+    "mtime": 1794816756.907483,
+    "seen": 1794817111.681886,
+    "ast_hash": "7a02c20537da9aee1fb7621beef0a061",
+    "semantic_hash": ""
+  },
+  "server/desk/commands.js": {
+    "mtime": 1794816667.4480188,
+    "seen": 1794817111.681886,
+    "ast_hash": "8aecd2329679eca7d96e0035a3d170ce",
+    "semantic_hash": ""
+  },
+  "server/desk/config.js": {
+    "mtime": 1794816581.6832626,
+    "seen": 1794817111.681886,
+    "ast_hash": "aa9de481ca47eba86ad9c39a3f7d05c0",
+    "semantic_hash": ""
+  },
+  "server/desk/core.js": {
+    "mtime": 1794816882.943763,
+    "seen": 1794817111.681886,
+    "ast_hash": "c89321733f107d6b23af5bad3958546d",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/obs.js": {
+    "mtime": 1794817079.8475962,
+    "seen": 1794817111.681886,
+    "ast_hash": "4604e742854f5a6bc9dff4d50a35ac62",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/util.js": {
+    "mtime": 1794817032.7980974,
+    "seen": 1794817111.681886,
+    "ast_hash": "d7ca03b712b0a31c8f885cd01504813f",
+    "semantic_hash": ""
+  },
+  "server/desk/native/helper.cs": {
+    "mtime": 1794817008.5770662,
+    "seen": 1794817111.681886,
+    "ast_hash": "4e77d80259da971d2909a5dbd7467b22",
+    "semantic_hash": ""
+  },
+  "server/desk/native/portable.js": {
+    "mtime": 1794816907.497843,
+    "seen": 1794817111.681886,
+    "ast_hash": "2332d59c9a33a1fc2dbc0b7e8502826e",
+    "semantic_hash": ""
+  },
+  "server/desk/pc.js": {
+    "mtime": 1794816627.7223654,
+    "seen": 1794817111.681886,
+    "ast_hash": "bb25db273e8aedce58561dd091b4a9f9",
+    "semantic_hash": ""
+  },
+  "server/desk/ping.js": {
+    "mtime": 1794816688.4159734,
+    "seen": 1794817111.681886,
+    "ast_hash": "0deb2728540aa0a51ca8ea3034ae0ec8",
+    "semantic_hash": ""
+  },
+  "server/desk/proxy.js": {
+    "mtime": 1794816692.834832,
+    "seen": 1794817111.681886,
+    "ast_hash": "70a82d8d96d815fc85b43e818efd0b15",
+    "semantic_hash": ""
+  },
+  "server/desk/push.js": {
+    "mtime": 1794816594.7213998,
+    "seen": 1794817111.681886,
+    "ast_hash": "ecda846672b7b1e0586af6e3ada52813",
+    "semantic_hash": ""
+  },
+  "server/desk/rules.js": {
+    "mtime": 1794816795.3262596,
+    "seen": 1794817111.681886,
+    "ast_hash": "93546ecd8ee04dabb735ff8b82354a0f",
+    "semantic_hash": ""
+  },
+  "server/desk/shortcuts.js": {
+    "mtime": 1794816652.0658035,
+    "seen": 1794817111.681886,
+    "ast_hash": "380151610670891c076fb10c2f49bc58",
+    "semantic_hash": ""
+  },
+  "server/desk/util.js": {
+    "mtime": 1794816513.3361218,
+    "seen": 1794817111.681886,
+    "ast_hash": "60643ca4595501571a989abf77265534",
+    "semantic_hash": ""
+  },
+  "test/desk-ai.test.mjs": {
+    "mtime": 1794817184.0709271,
+    "seen": 1794838872.589281,
+    "ast_hash": "dc178121f66e873aed1dcec577a9b518",
+    "semantic_hash": ""
+  },
+  "test/desk.test.mjs": {
+    "mtime": 1794816966.628314,
+    "seen": 1794817111.681886,
+    "ast_hash": "948099e99890bc561ff3b93588b9820e",
+    "semantic_hash": ""
+  },
+  "public/desk/editor/LICENSE-PhoneBox.txt": {
+    "mtime": 1794816502.9659624,
+    "seen": 1794817111.681886,
+    "ast_hash": "e4443908938a9874641f05d7b5d2ea0f",
+    "semantic_hash": ""
+  },
+  "public/desk/editor/index.html": {
+    "mtime": 1794816657.1082168,
+    "seen": 1794817111.681886,
+    "ast_hash": "7528ac7567dd33610de933dde9af3bc9",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/html-frame.html": {
+    "mtime": 1794816454.9740553,
+    "seen": 1794817111.681886,
+    "ast_hash": "3c6d7325af3333f9818c621cb3cae82c",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/batteries.js": {
+    "mtime": 1794817134.3555975,
+    "seen": 1794838872.589281,
+    "ast_hash": "15e8a587cf64ca12b4f05bfba50b571b",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/docker.js": {
+    "mtime": 1794817134.2847931,
+    "seen": 1794838872.589281,
+    "ast_hash": "ea2e66d559fe35ffb1fe81eddd04fb71",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/ha.js": {
+    "mtime": 1794817134.3248599,
+    "seen": 1794838872.589281,
+    "ast_hash": "77c2965364504d5a13b3f170c6a59b69",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/radio.js": {
+    "mtime": 1794817226.5422735,
+    "seen": 1794838872.589281,
+    "ast_hash": "b78a22c16d07b7072dca98c6112b213a",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/spotify.js": {
+    "mtime": 1794817164.0427964,
+    "seen": 1794838872.589281,
+    "ast_hash": "7ea3fb1c6120a2b97995aebea2dd016f",
+    "semantic_hash": ""
+  },
+  "server/desk/integrations/tasks.js": {
+    "mtime": 1794817241.0438726,
+    "seen": 1794838872.589281,
+    "ast_hash": "e243de2a44d769dabf0520e6666d6a09",
+    "semantic_hash": ""
+  },
+  "server/desk/seed.js": {
+    "mtime": 1794817245.5619628,
+    "seen": 1794838872.589281,
+    "ast_hash": "71f30384a8136202c7a29d4495e00d7d",
+    "semantic_hash": ""
+  },
+  "test/desk-controls.test.mjs": {
+    "mtime": 1794817485.8321412,
+    "seen": 1794838872.589281,
+    "ast_hash": "424ca17caf98f722cbd5e4280369b7d0",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

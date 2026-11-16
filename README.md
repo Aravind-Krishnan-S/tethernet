@@ -84,6 +84,11 @@ can use.
 RAM and GPUs of the devices you pick (using llama.cpp), and every app sees it as one model, `grid:<name>`, on the same
 `/v1` address.
 
+**🖥️ Desk panel**: turn any phone or tablet into a full-screen desk dashboard and touch control deck for your
+computer: 115 widgets (clocks, weather, system stats, media, AI quotas and sessions, GitHub, Home Assistant, OBS, Docker
+and more), Stream Deck-style keys, an audio mixer, mic and output switching, brightness, power plans, macros and
+webhooks. Switch to it from the **Desk panel** button in the top bar; design the pages in the built-in editor.
+
 **🤝 Friends**: connect your hub to a friend's hub with a one-time link. They see nothing unless you allow it
 (off / ask me each time / always), and every look is logged.
 
@@ -213,6 +218,25 @@ sequenceDiagram
     Phone->>PC: https://your-pc.….ts.net (encrypted, private)
     PC-->>Phone: Sign-in page → your dashboard
 ```
+
+---
+
+## 🖥️ Desk panel and control deck
+
+Open it from the **Desk panel** button (sidebar on a computer, top bar on a phone), or go to `/desk/` on your hub
+address. It runs full screen and keeps the screen on in the Android app. Swipe between pages, tap the page dots for an
+overview (with **Exit** and **Edit layout**), and use the volume keys to flip pages on Android.
+
+- **Edit layout** opens the editor (`/desk/editor/`): drag and resize widgets on a 12 × 6 grid, start from 30 templates,
+  set themes, accent colour and appearance presets, and add shortcuts, rules and webhooks.
+- **Control deck** widgets act on the computer: they only run the shortcuts, tasks and profiles you configured in the
+  editor. Power buttons and listening to the PC's audio are off until you turn them on, and need a long press.
+- **Webhooks** (scripts, CI, Home Assistant) use a Tethernet API key from **AI › Connect**:
+  `POST /api/desk/push/{key}`, `/api/desk/notify`, `/api/desk/goto/{page}`.
+- Windows gets the full control deck (audio, media, brightness, keys, windows, displays); other systems use whichever
+  tools are installed (`playerctl`, `wpctl`/`pactl`, …).
+
+The desk panel is adapted from [PhoneBox](https://github.com/ersinkoc/phonebox) (MIT, © Ersin Koç); see `NOTICE`.
 
 ---
 

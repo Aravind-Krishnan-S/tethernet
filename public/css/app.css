@@ -800,3 +800,10 @@ select.input { padding-right: 8px; }
 .notice.warn .fitbar span { background: var(--warn); }
 .grid-log { margin-top: 8px; max-height: 260px; overflow: auto; font-size: 12px; background: var(--sunken); padding: 10px; border-radius: var(--r); white-space: pre-wrap; word-break: break-all; }
 details > summary { cursor: pointer; }
+
+/* ---------- desk panel switch ---------- */
+.sidebar > .desk-btn { justify-content: flex-start; margin: 2px 0 6px; text-decoration: none; border: 1px solid var(--line); background: var(--raised); }
+.sidebar > .desk-btn:hover { background: color-mix(in srgb, var(--raised), var(--ink) 4%); }
+.desk-btn .icon { color: var(--focus); }
+.topbar .desk-btn { width: 38px; min-height: 38px; padding: 0; text-decoration: none; }
+.topbar .desk-btn .hl { display: none; }

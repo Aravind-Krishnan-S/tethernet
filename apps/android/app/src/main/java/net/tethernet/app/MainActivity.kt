@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private var web: WebView? = null
     private var pendingFiles: ValueCallback<Array<Uri>>? = null
     private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
+    private var desk: DeskBridge? = null
 
     private val prefs by lazy { getSharedPreferences("tethernet", MODE_PRIVATE) }
 
@@ -129,6 +130,7 @@ class MainActivity : Activity() {
     }
 
     private fun screen(title: String, body: String, busy: Boolean = false, error: String? = null, content: LinearLayout.() -> Unit = {}) {
+        desk?.onPage(null) // leaving the panel: screen-on, full screen and pinning end with it
         web?.destroy(); web = null
         window.statusBarColor = page; window.navigationBarColor = page
         val column = LinearLayout(this).apply {
@@ -222,6 +224,7 @@ class MainActivity : Activity() {
 
     private fun showHub(hub: String) {
         val origin = Uri.parse(hub)
+        val fresh = web == null
         val view = web ?: WebView(this).also { web = it }
         view.settings.apply {
             javaScriptEnabled = true
@@ -231,7 +234,10 @@ class MainActivity : Activity() {
             allowContentAccess = false
         }
         view.setBackgroundColor(Color.parseColor("#0d0d0d"))
+        // The desk panel (/desk/) gets the phone features PhoneBox's app gave it; each new page view gets its own bridge.
+        if (fresh) desk = DeskBridge(this, origin).also { it.attach(view) }
         view.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(v: WebView, url: String?) { desk?.onPage(url) }
             // Stay on the hub; anything else (docs, maps, Tailscale) opens in the browser.
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -284,9 +290,14 @@ class MainActivity : Activity() {
 
     @Deprecated("Back handling without AndroidX")
     override fun onBackPressed() {
+        if (desk?.onBack() == true) return
         val w = web
         if (w != null && w.canGoBack()) w.goBack() else super.onBackPressed()
     }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = desk?.onKey(event) == true || super.dispatchKeyEvent(event)
+    override fun onResume() { super.onResume(); desk?.onResume() }
+    override fun onPause() { desk?.onPause(); super.onPause() }
 
     companion object {
         private const val REQ_FILES = 1

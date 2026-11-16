@@ -319,10 +319,13 @@ function startApp() {
   const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
   const histSide = historyLink(), histTop = historyLink();
   navLinks.push(histSide, histTop);
+  // Switch to the desk panel: this device becomes a full-screen dashboard and touch deck for the computer.
+  const deskLink = () => h('a', { class: 'btn ghost sm desk-btn', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
 
   const sidebar = h('aside', { class: 'sidebar' },
     h('div', { class: 'brand' }, mark(), 'Tethernet', histSide.el),
     hostEl,
+    deskLink(),
     h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
     h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), lockSide, h('div', { class: 'row' }, themeSide, outSide)),
   );
@@ -347,7 +350,7 @@ function startApp() {
 
   const topbar = h('header', { class: 'topbar' },
     h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
+    h('div', { class: 'acts' }, deskLink(), lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
   );
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
 

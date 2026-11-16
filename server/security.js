@@ -27,6 +27,13 @@ export function hostAllowed(req) {
 
 // ---------- response headers ----------
 
+// The Custom HTML widget's shell: the user's own widget code runs here, sandboxed (an opaque origin with no cookies,
+// so it can't reach the hub or the panel), and may load what it likes from the web.
+export const WIDGET_FRAME_CSP = [
+  "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src data: blob: https:",
+  "font-src data: https:", "media-src data: blob: https:", "connect-src https: wss:", "frame-ancestors 'self'", 'sandbox allow-scripts',
+].join('; ');
+
 export const CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -36,6 +43,7 @@ export const CSP = [
   "connect-src 'self'", // includes same-origin WebSockets
   "manifest-src 'self'",
   "worker-src 'self'",
+  "frame-src 'self'", // the desk panel's Custom HTML widget (public/desk/panel/html-frame.html)
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",
