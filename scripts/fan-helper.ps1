@@ -21,6 +21,18 @@ $dir = Join-Path $env:ProgramData 'Tether'
 $out = Join-Path $dir 'fans.json'
 $allow = Join-Path $dir 'bin\allow-fan-mode'
 $requests = Join-Path $dir 'requests'
+$logFile = Join-Path $dir 'helper.log' # what went wrong, for Tethernet to show; readable by everyone, written only by this helper
+
+# One line per problem (the same one is not repeated), kept short. Never throws.
+$script:lastLog = ''
+function Write-Log([string]$msg) {
+  try {
+    if ($msg -eq $script:lastLog) { return }
+    $script:lastLog = $msg
+    if ((Test-Path -LiteralPath $logFile) -and (Get-Item -LiteralPath $logFile).Length -gt 20000) { Remove-Item -LiteralPath $logFile -Force }
+    [IO.File]::AppendAllText($logFile, ('{0} {1}' -f (Get-Date -Format 's'), $msg) + [Environment]::NewLine)
+  } catch { }
+}
 
 # Device ids used by ASUS laptops (same ones Armoury Crate and G-Helper read).
 $devices = [ordered]@{ 'CPU fan' = 0x00110013; 'GPU fan' = 0x00110014; 'Middle fan' = 0x00110031 }
@@ -112,14 +124,20 @@ function Invoke-FanRequest($inst) {
   Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
 }
 
-while ($true) {
-  try {
-    $inst = Get-CimInstance -Namespace root\wmi -ClassName AsusAtkWmi_WMNB
-    Invoke-FanRequest $inst
-    $fans = @(Read-AsusFans $inst)
-    $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; perfNow = (Read-PerfMode $inst); temps = @{ cpu = (Read-Temp $inst $TEMP_CPU); gpu = (Read-Temp $inst $TEMP_GPU) }; manualValue = (Read-ManualValue); fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
-    # Write to a temp name then move, so Tethernet never reads a half-written file.
-    $tmp = "$out.tmp"; [IO.File]::WriteAllText($tmp, $json); Move-Item -Force $tmp $out
-  } catch { }
-  Start-Sleep -Seconds $EverySeconds
-}
+Write-Log "started (PowerShell $($PSVersionTable.PSVersion), user $env:USERNAME)"
+try {
+  while ($true) {
+    try {
+      $inst = Get-CimInstance -Namespace root\wmi -ClassName AsusAtkWmi_WMNB
+      Invoke-FanRequest $inst
+      $fans = @(Read-AsusFans $inst)
+      $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; perfNow = (Read-PerfMode $inst); temps = @{ cpu = (Read-Temp $inst $TEMP_CPU); gpu = (Read-Temp $inst $TEMP_GPU) }; manualValue = (Read-ManualValue); fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
+      # Write to a temp name then move, so Tethernet never reads a half-written file. If the move is refused (the file is
+      # open for a moment), write it directly rather than leaving old numbers on screen.
+      $tmp = "$out.tmp"
+      [IO.File]::WriteAllText($tmp, $json)
+      try { Move-Item -Force $tmp $out } catch { [IO.File]::WriteAllText($out, $json); Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+    } catch { Write-Log ("loop error: " + $_.Exception.Message) }
+    Start-Sleep -Seconds $EverySeconds
+  }
+} finally { Write-Log 'stopped' }

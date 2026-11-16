@@ -185,7 +185,13 @@ async function askHelper(word) {
     }
   }
   try { fs.unlinkSync(file); } catch { /* fine */ }
-  throw httpError(504, 'The fan helper didn’t respond. Is it running? (Task Scheduler › Tether Fan Helper)');
+  // The helper keeps a short log of what went wrong: show its last line so the reason isn't a mystery.
+  let why = '';
+  try {
+    const last = fs.readFileSync(path.join(HELPER_DIR, 'helper.log'), 'utf8').trim().split(/\r?\n/).pop();
+    if (last) why = ` Its last note: ${last.slice(0, 160)}`;
+  } catch { /* no log yet: an older helper */ }
+  throw httpError(504, 'The fan helper didn’t respond. Is it running? (Task Scheduler › Tether Fan Helper). Turning fan control off and on again restarts it.' + why);
 }
 
 export async function setFan(key) {
