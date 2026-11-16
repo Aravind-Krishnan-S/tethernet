@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "public/js/views/live.js": {
-    "mtime": 1794856550.541709,
-    "seen": 1794856857.508958,
-    "ast_hash": "2791109556bbb37dfa40ed70ad8e1758",
+    "mtime": 1794859494.9737277,
+    "seen": 1794859904.707738,
+    "ast_hash": "a8b5c51fa013b3a8a68f80f11b2f6cf3",
     "semantic_hash": ""
   },
   "public/js/views/more.js": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "scripts/install-fan-helper.ps1": {
-    "mtime": 1794841317.5955994,
-    "seen": 1794841780.792916,
-    "ast_hash": "6144de72ebd6f0876bd25a25216ed176",
+    "mtime": 1794859475.7845645,
+    "seen": 1794859904.707738,
+    "ast_hash": "2f6f070928db27084f4331db1bd29221",
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "server/power.js": {
-    "mtime": 1794847249.5118463,
-    "seen": 1794856857.508958,
-    "ast_hash": "57befa6aab0c1618b9ecf6efa1ec802e",
+    "mtime": 1794859494.9722226,
+    "seen": 1794859904.707738,
+    "ast_hash": "f97459d27d986bbe4074cff0decc7cd1",
     "semantic_hash": ""
   },
   "server/ps/power-set.ps1": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/basic.js": {
-    "mtime": 1794857507.6829047,
-    "seen": 1794857816.5263667,
-    "ast_hash": "7aada037284bae18a096c17f73cdf4a8",
+    "mtime": 1794859771.4883032,
+    "seen": 1794859904.707738,
+    "ast_hash": "735500e17b7616fa9170ea21cfb8702a",
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/controls.js": {
@@ -1212,9 +1212,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/index.js": {
-    "mtime": 1794816857.0048015,
-    "seen": 1794817111.681886,
-    "ast_hash": "1718fad501f09b4ea8aeeb86de646769",
+    "mtime": 1794859552.026307,
+    "seen": 1794859904.707738,
+    "ast_hash": "4d00b9041bda0bdb580031c8a845998b",
     "semantic_hash": ""
   },
   "docs/DESK.md": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "server/desk/core.js": {
-    "mtime": 1794857453.7372787,
-    "seen": 1794857816.5263667,
-    "ast_hash": "157862e2635d1d62a4f97868c37e5653",
+    "mtime": 1794859771.4852984,
+    "seen": 1794859904.707738,
+    "ast_hash": "d56e04ee30d5b558603d5f773bc1c7ab",
     "semantic_hash": ""
   },
   "server/desk/integrations/obs.js": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/helper.cs": {
-    "mtime": 1794857624.375158,
-    "seen": 1794857816.5263667,
-    "ast_hash": "fa7d40e17a453d3f7c8622972fd4c1e8",
+    "mtime": 1794859750.2209923,
+    "seen": 1794859904.707738,
+    "ast_hash": "23c9060b583449d3fd3ed8090a573055",
     "semantic_hash": ""
   },
   "server/desk/native/portable.js": {
@@ -1506,9 +1506,9 @@
     "semantic_hash": ""
   },
   "test/remote-browser.mjs": {
-    "mtime": 1794844978.132754,
-    "seen": 1794845174.8524013,
-    "ast_hash": "44c86bb9ba6de413fc534bf5f1012979",
+    "mtime": 1794858159.5111272,
+    "seen": 1794859904.707738,
+    "ast_hash": "86400c154b9aaf8a2adafbe0f08082a4",
     "semantic_hash": ""
   },
   "test/remote-input.test.mjs": {
@@ -1530,8 +1530,8 @@
     "semantic_hash": ""
   },
   "public/js/views/nowplaying.js": {
-    "mtime": 1794856538.350884,
-    "seen": 1794856857.508958,
+    "mtime": 1794859771.4898064,
+    "seen": 1794859904.707738,
     "ast_hash": "12b69bb1a293f1122f564ef4567df449",
     "semantic_hash": ""
   },

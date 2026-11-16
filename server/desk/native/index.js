@@ -16,7 +16,7 @@ const CS = fileURLToPath(new URL('./helper.cs', import.meta.url));
 /** False off Windows without the shell tools, or when the Windows helper keeps failing to start. Live binding. */
 export let available = IS_WIN ? fs.existsSync(CS) : portable.available;
 
-const REFS = ['System.Web.Extensions', 'System.Windows.Forms', 'System.Drawing', 'System.Management', 'PresentationCore', 'WindowsBase', 'System.Xaml'];
+const REFS = ['System.Web.Extensions', 'System.Windows.Forms', 'System.Drawing', 'System.Management', 'PresentationCore', 'WindowsBase', 'System.Xaml', 'UIAutomationClient', 'UIAutomationTypes'];
 // Compiled once per source version; later starts only load the DLL (about a second instead of several).
 const BOOT = `
 $ErrorActionPreference = 'Stop'

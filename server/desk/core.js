@@ -193,7 +193,12 @@ export const routes = [
     if (!['play', 'pause', 'toggle', 'next', 'prev', 'seek'].includes(action)) return sendJson(res, 400, { error: 'Unknown media action.' });
     if (!native.available) return sendJson(res, 400, { error: 'Media control needs the desk helper (Windows).' });
     const ms = int(q(url, 'ms'));
-    try { await native.call('media.action', ms != null ? { action, ms } : { action }, 3000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
+    try {
+      // Apple Music is sought by clicking its own progress bar (see AppUi in helper.cs), which can take a moment and can
+      // decline when the PC is in use: the helper then answers with the reason instead of true.
+      const r = await native.call('media.action', ms != null ? { action, ms } : { action }, action === 'seek' ? 9000 : 3000);
+      if (typeof r === 'string' && !r.startsWith('clicked')) return sendJson(res, 409, { error: `Couldn’t seek: ${r}` });
+    } catch (e) { return sendJson(res, 400, { error: e.message }); }
     return { ok: true, media: await nativeCall('media.snapshot') };
   }],
   // The current song's lyrics (looked up in the background; 'loading' until they arrive). Timestamps are in the song's own time.

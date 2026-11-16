@@ -17,6 +17,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using System.Windows.Automation;
 using Microsoft.Win32;
 
 namespace TetherDesk
@@ -237,6 +238,117 @@ namespace TetherDesk
     }
 
     // ------------------------------------------------------------------ media (MediaMonitor.cs, ControlDeck.Native.cs)
+    // Apple Music for Windows tells Windows it cannot seek, and its progress slider ignores values set from outside (UI
+    // Automation: AutomationId "LCDScrubber") - it only reacts to a real click. So a seek is a click on that slider, done
+    // carefully: only while you are not typing or moving the mouse, only after Apple Music is really in front, and only if
+    // the pixel to click belongs to Apple Music. Your cursor and your previous window are put back afterwards.
+    internal static class AppUi
+    {
+        static long _checkedAt; static bool _has;
+        [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize, dwTime; }
+        [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO p);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+
+        static AutomationElement Slider()
+        {
+            foreach (var p in Process.GetProcessesByName("AppleMusic"))
+            {
+                AutomationElementCollection windows;
+                try { windows = AutomationElement.RootElement.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, p.Id)); }
+                catch { continue; }
+                foreach (AutomationElement w in windows)
+                {
+                    try
+                    {
+                        var slider = w.FindFirst(TreeScope.Descendants, new AndCondition(
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Slider),
+                            new PropertyCondition(AutomationElement.AutomationIdProperty, "LCDScrubber")));
+                        if (slider != null && !slider.Current.IsOffscreen) return slider;
+                    }
+                    catch { }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>True when Apple Music is running with its progress slider on screen (looked at most every 10 s).</summary>
+        public static bool AppleScrubberAvailable()
+        {
+            var now = Environment.TickCount;
+            if (_checkedAt != 0 && now - _checkedAt < 10000) return _has;
+            _checkedAt = now;
+            try { _has = Slider() != null; } catch { _has = false; }
+            return _has;
+        }
+
+        static long IdleMs()
+        {
+            var li = new LASTINPUTINFO(); li.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
+            return GetLastInputInfo(ref li) ? (uint)Environment.TickCount - li.dwTime : 0;
+        }
+
+        static bool IsAppleMusic(IntPtr hwnd)
+        {
+            uint pid;
+            GetWindowThreadProcessId(hwnd, out pid);
+            try { return Process.GetProcessById((int)pid).ProcessName.Equals("AppleMusic", StringComparison.OrdinalIgnoreCase); } catch { return false; }
+        }
+
+        /// <summary>Moves Apple Music to ms of a track durMs long by clicking its progress slider. False if it was not safe to.</summary>
+        public static object SeekAppleMusic(long ms, long durMs)
+        {
+            if (durMs <= 0) return "no duration";
+            var oldCtx = SetThreadDpiAwarenessContext(new IntPtr(-4)); // physical pixels, like the slider's rectangle
+            var prevWindow = GetForegroundWindow();
+            POINT prevCursor; GetCursorPos(out prevCursor);
+            var moved = false;
+            try
+            {
+                // never jump in while you are using the PC: wait for a quiet moment (up to 3 s), else give up
+                for (var waited = 0; IdleMs() < 1200; waited += 150) { if (waited > 3000) return "you were using the PC"; Thread.Sleep(150); }
+                if (Slider() == null) return "no slider";
+                if (!IsAppleMusic(GetForegroundWindow()))
+                {
+                    Windows.Focus("AppleMusic");
+                    for (var i = 0; i < 12 && !IsAppleMusic(GetForegroundWindow()); i++) Thread.Sleep(60);
+                    if (!IsAppleMusic(GetForegroundWindow())) return "could not bring Apple Music forward";
+                    Thread.Sleep(120); // let it lay itself out
+                }
+                var slider = Slider();
+                if (slider == null) return "slider vanished";
+                var r = slider.Current.BoundingRectangle;
+                if (r.IsEmpty || r.Width < 50) return "slider rectangle " + r;
+                // The slider's own length (in seconds) is the truth for what is on screen: Windows can still report the previous
+                // track's length for a moment after a track change.
+                var lenSec = durMs / 1000.0;
+                try { object pat; if (slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out pat)) { var mx = ((RangeValuePattern)pat).Current.Maximum; if (mx > 1) lenSec = mx; } } catch { }
+                var frac = Math.Max(0.0, Math.Min(1.0, (ms / 1000.0) / lenSec));
+                var pt = new POINT { X = (int)(r.X + 2 + (r.Width - 4) * frac), Y = (int)(r.Y + r.Height / 2) };
+                var hit = WindowFromPoint(pt);
+                if (hit == IntPtr.Zero || !IsAppleMusic(GetAncestor(hit, 2))) return "something else is at " + pt.X + "," + pt.Y; // something else is on top there: do not click
+                SetCursorPos(pt.X, pt.Y); moved = true;
+                Thread.Sleep(30);
+                RemoteInput.Button(0, true); Thread.Sleep(35); RemoteInput.Button(0, false);
+                return "clicked at " + pt.X + "," + pt.Y + " (slider " + r + ")";
+            }
+            catch (Exception e) { return "error: " + e.Message; }
+            finally
+            {
+                if (moved) SetCursorPos(prevCursor.X, prevCursor.Y);
+                if (prevWindow != IntPtr.Zero && !IsAppleMusic(prevWindow)) { Thread.Sleep(60); SetForegroundWindow(prevWindow); }
+                if (oldCtx != IntPtr.Zero) SetThreadDpiAwarenessContext(oldCtx);
+            }
+        }
+    }
+
     internal static class Media
     {
         static readonly object Gate = new object();
@@ -320,7 +432,7 @@ namespace TetherDesk
                 {
                     { "app", FriendlyApp(app) }, { "title", title }, { "artist", artist }, { "album", (string)WinRT.Get(props, "AlbumTitle") ?? "" },
                     { "playing", playing }, { "posMs", pos }, { "durMs", dur }, { "artId", _art == null ? 0 : _artId },
-                    { "canSeek", (bool)WinRT.Get(controls, "IsPlaybackPositionEnabled") },
+                    { "canSeek", (bool)WinRT.Get(controls, "IsPlaybackPositionEnabled") || (app != null && app.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) >= 0 && AppUi.AppleScrubberAvailable()) },
                 };
             }
         }
@@ -464,7 +576,15 @@ namespace TetherDesk
                     case "prev": return WinRT.Await(s, null, "TrySkipPreviousAsync", 4000);
                     case "seek":
                         if (ms == null || ms < 0) return false;
-                        var start = (TimeSpan)WinRT.Get(WinRT.Call(s, "GetTimelineProperties"), "StartTime");
+                        var tline = WinRT.Call(s, "GetTimelineProperties");
+                        var start = (TimeSpan)WinRT.Get(tline, "StartTime");
+                        // Apple Music says "ok" to a seek request and then ignores it, so it gets the slider click instead
+                        var sApp = (string)WinRT.Get(s, "SourceAppUserModelId");
+                        if (sApp != null && sApp.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            var dur = (long)((TimeSpan)WinRT.Get(tline, "EndTime") - start).TotalMilliseconds;
+                            return AppUi.SeekAppleMusic(ms.Value, dur);
+                        }
                         return WinRT.Await(s, null, "TryChangePlaybackPositionAsync", 4000, start.Ticks + TimeSpan.FromMilliseconds(ms.Value).Ticks);
                 }
                 return false;

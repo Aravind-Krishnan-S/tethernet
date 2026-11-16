@@ -70,15 +70,32 @@ if ($AllowFanMode) {
 }
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$bin\fan-helper.ps1`""
-$trigger = New-ScheduledTaskTrigger -AtStartup
+$trigger = @(
+  (New-ScheduledTaskTrigger -AtStartup),
+  # A watchdog: if the helper is ever stopped, the scheduler starts it again within a minute (while a copy runs, this does nothing).
+  (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650))
+)
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 $desc = if ($AllowFanMode) { 'Reads laptop fan speeds for Tethernet and switches the fan profile when asked.' } else { 'Reads laptop fan speeds for Tethernet (read-only).' }
 Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description $desc -Force | Out-Null
-Stop-Helper # so the new copy of the script takes over
-Start-ScheduledTask -TaskName $task
-Start-Sleep 6
+# Start exactly one fresh copy. After a copy is killed the scheduler still calls the task "running" for a moment and ignores a
+# start request in that time, which left no helper at all when this ran twice in a row. So: stop the task properly, wait until
+# it is idle, start it, and check that it really writes a new reading (up to three attempts).
 $f = Join-Path $base 'fans.json'
+$started = $false
+for ($try = 1; $try -le 3 -and -not $started; $try++) {
+  Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
+  Stop-Helper
+  for ($w = 0; $w -lt 20; $w++) { if ((Get-ScheduledTask -TaskName $task).State -ne 'Running') { break }; Start-Sleep -Milliseconds 500 }
+  $before = if (Test-Path $f) { (Get-Item $f).LastWriteTimeUtc } else { [datetime]::MinValue }
+  Start-ScheduledTask -TaskName $task
+  for ($w = 0; $w -lt 24; $w++) { # up to 12 s for a fresh reading
+    Start-Sleep -Milliseconds 500
+    if ((Test-Path $f) -and (Get-Item $f).LastWriteTimeUtc -gt $before) { $started = $true; break }
+  }
+}
+if (-not $started) { throw 'The fan helper was installed but did not start. Restart the computer once, or open Task Scheduler and run "Tether Fan Helper".' }
 if (Test-Path $f) { "Working. Current reading:"; Get-Content $f } else { "Installed, but no reading yet. If it stays empty this laptop may not expose fans through the ASUS interface." }
 if ($AllowFanMode) { 'Fan profile control is ON. It stays on (also after a restart) until you turn it off in Tethernet, or run this again without -AllowFanMode.' }
 Write-Result $true $(if ($AllowFanMode) { 'Fan profile control is on.' } else { 'Fan profile control is off. Fan speeds are still shown.' })

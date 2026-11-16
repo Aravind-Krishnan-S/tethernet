@@ -162,7 +162,7 @@ export function fanStatus() {
   // What the helper last did for a request (a profile, learning Manual, or a refusal), while it is still news.
   const last = fresh?.perfMode && Date.now() - fresh.perfMode.at < 60_000 ? fresh.perfMode : null;
   return {
-    available: true, installed, allowed, current, lastRequest: last, modes: FAN_MODES, manual: { learned: manualValue != null, value: manualValue },
+    available: true, installed, allowed, running: !!fresh, current, lastRequest: last, modes: FAN_MODES, manual: { learned: manualValue != null, value: manualValue },
     request: requestView(), commands: { allow: installerCommand('allow'), revoke: installerCommand('revoke') },
   };
 }
@@ -191,7 +191,7 @@ async function askHelper(word) {
     const last = fs.readFileSync(path.join(HELPER_DIR, 'helper.log'), 'utf8').trim().split(/\r?\n/).pop();
     if (last) why = ` Its last note: ${last.slice(0, 160)}`;
   } catch { /* no log yet: an older helper */ }
-  throw httpError(504, 'The fan helper didn’t respond. Is it running? (Task Scheduler › Tether Fan Helper). Turning fan control off and on again restarts it.' + why);
+  throw httpError(504, 'The fan helper didn’t respond. Is it running? Open Live › Power and press “Restart helper” (one Windows prompt).' + why);
 }
 
 export async function setFan(key) {

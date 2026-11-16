@@ -167,7 +167,7 @@ W.media = {
       if (!commit || !media) return;
       haptic();
       media.posMs = ms; media.at = performance.now();
-      try { await api('/media/seek?ms=' + ms, 'POST'); } catch (_) {}
+      try { await api('/media/seek?ms=' + ms, 'POST', 10000); } catch (e) { toast(e.message || 'Couldn’t seek'); }
     };
     bar.addEventListener('pointerup', (e) => endSeek(e, true));
     bar.addEventListener('pointercancel', (e) => endSeek(e, false));

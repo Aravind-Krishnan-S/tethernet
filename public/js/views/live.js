@@ -225,6 +225,11 @@ export function mount(main) {
     } else if (fan.allowed) {
       const current = fan.current?.key ? fan.modes[fan.current.key] : p.fanMode?.name;
       fanRow = h('div', { class: 'grow fan-on' },
+        // Installed and allowed, but nothing has been written for a minute: the helper has stopped. Starting it again is the
+        // same one-prompt install, which now waits for the old copy to go and checks that the new one really runs.
+        fan.running === false && h('div', { class: 'notice' }, icon('circle-alert'), h('div', { class: 'grow' },
+          h('span', null, h('strong', null, 'The fan helper isn’t running. '), 'Profiles can’t be changed until it is.'),
+          h('div', null, h('button', { class: 'btn sm', onclick: ask('enable', 'Windows will ask for administrator permission once to start the fan helper again. Continue?', 'Approve the Windows prompt on the laptop') }, 'Restart helper')))),
         seg(fanModes, current, (it) => (it.key === 'manual' && !fan.manual?.learned
           ? () => toast('Manual isn’t set up yet. Use “Learn Manual” just below.', { error: true })
           : act(() => api('/api/power/fan', { mode: it.key }), () => `Fan profile: ${it.name}`))),
