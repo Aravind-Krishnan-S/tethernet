@@ -319,8 +319,13 @@ powershell -ExecutionPolicy Bypass -File scripts\install-fan-helper.ps1 -Remove 
 ```
 
 Or, on the PC itself, open **Live › Change › Allow fan control…**: Tethernet explains why and asks Windows for
-permission. The helper's script lives in a folder only administrators can change, it accepts exactly three words
-(`silent`, `balanced`, `turbo`) and ignores anything else, and Tethernet itself always runs as a normal user.
+permission. **You give permission once.** It stays on, also after a restart or an update of Tethernet, until you turn
+it off with **Turn off…** in the same place (one more Windows prompt; fan speeds keep showing). If the Windows prompt
+never appears, the panel says so and shows the exact command to paste into an administrator PowerShell. The helper's
+script lives in a folder only administrators can change, it accepts exactly three words (`silent`, `balanced`,
+`turbo`) and ignores anything else, and Tethernet itself always runs as a normal user.
+
+The same fan speeds and profile switch are also a single **Fans** card for the [desk panel](#️-desk-panel-and-control-deck).
 
 **Known limits:** the fan-mode *names* are inferred from the number Armoury Crate saves (2 Silent, 4 Performance,
 8 Turbo, 16 Manual); unknown numbers show as "Mode N". If the chip disagrees with Armoury Crate, trust Armoury

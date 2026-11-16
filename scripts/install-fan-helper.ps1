@@ -11,6 +11,9 @@
 #  - with -AllowFanMode only: leaves an admin-only marker that lets the helper switch the fan profile (Silent,
 #    Performance, Turbo) when Tethernet asks, through a folder normal users may write a one-word request into
 # Without -AllowFanMode the helper only reads fan speeds and never changes any fan or power setting.
+# The permission is given once: the startup task and the marker stay (also after a restart or an update of Tethernet)
+# until you run this again without -AllowFanMode (control off, speeds still shown) or with -Remove (everything gone).
+# Tethernet's Live page does all of this for you, with one Windows prompt each time you switch it on or off.
 param([switch]$Remove, [switch]$AllowFanMode)
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +22,17 @@ if (-not $isAdmin) { throw 'Run this from a PowerShell opened as administrator (
 
 $task = 'Tether Fan Helper'
 $base = Join-Path $env:ProgramData 'Tether'
+$action = if ($Remove) { 'remove' } elseif ($AllowFanMode) { 'allow' } else { 'revoke' }
+
+# Tethernet reads this file to tell you what happened (this window closes by itself).
+function Write-Result([bool]$ok, [string]$message) {
+  try {
+    New-Item -ItemType Directory -Force $base | Out-Null
+    $at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    (@{ at = $at; ok = $ok; action = $action; message = $message } | ConvertTo-Json -Compress) | Set-Content -Path (Join-Path $base 'last-install.txt') -Encoding UTF8
+  } catch { }
+}
+try {
 $bin = Join-Path $base 'bin'
 $req = Join-Path $base 'requests'
 function Stop-Helper { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*Tether\bin\fan-helper.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
@@ -30,6 +44,7 @@ if ($Remove) {
   Remove-Item -Recurse -Force $req -ErrorAction SilentlyContinue
   Remove-Item -Force (Join-Path $base 'fans.json') -ErrorAction SilentlyContinue
   'Removed the fan helper.'
+  Write-Result $true 'Removed the fan helper.'
   return
 }
 
@@ -65,4 +80,11 @@ Start-ScheduledTask -TaskName $task
 Start-Sleep 6
 $f = Join-Path $base 'fans.json'
 if (Test-Path $f) { "Working. Current reading:"; Get-Content $f } else { "Installed, but no reading yet. If it stays empty this laptop may not expose fans through the ASUS interface." }
-if ($AllowFanMode) { 'Fan profile control is ON. Run again without -AllowFanMode to turn it off.' }
+if ($AllowFanMode) { 'Fan profile control is ON. It stays on (also after a restart) until you turn it off in Tethernet, or run this again without -AllowFanMode.' }
+Write-Result $true $(if ($AllowFanMode) { 'Fan profile control is on.' } else { 'Fan profile control is off. Fan speeds are still shown.' })
+} catch {
+  Write-Result $false $_.Exception.Message
+  Write-Host "Couldn't finish: $($_.Exception.Message)" -ForegroundColor Red
+  Start-Sleep 10
+  exit 1
+}

@@ -807,3 +807,10 @@ details > summary { cursor: pointer; }
 .desk-btn .icon { color: var(--focus); }
 .topbar .desk-btn { width: 38px; min-height: 38px; padding: 0; text-decoration: none; }
 .topbar .desk-btn .hl { display: none; }
+
+/* ---------- fan control permission (Live › Change) ---------- */
+.fan-on { display: grid; gap: 8px; }
+.fan-state { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; }
+.fan-hand { font-size: 13px; }
+.fan-hand summary { cursor: pointer; color: var(--link); }
+.fan-hand .codeblock { margin-top: 6px; }

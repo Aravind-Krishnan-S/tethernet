@@ -1,4 +1,4 @@
-import { h, icon, clear, api, toast, busy, busyNow, bytes, rate, pct, duration, clock } from '../lib.js';
+import { h, icon, clear, api, toast, busy, busyNow, bytes, rate, pct, duration, clock, copyText } from '../lib.js';
 import { live } from '../state.js';
 import { chart } from '../charts.js';
 import { appIcon, loadAppIcons } from '../appicons.js';
@@ -173,6 +173,8 @@ export function mount(main) {
   }
 
   let powerBusy = false;
+  let fanPoll = 0; // re-checks while Windows is asking for permission or the installer is running
+  offs.push(() => clearTimeout(fanPoll));
   async function loadPower() {
     if (powerBusy) return;
     let d;
@@ -191,19 +193,52 @@ export function mount(main) {
       try { const r = await api('/api/power/plan', { guid: planSel.value }); toast(`Power plan: ${r.plan}`); } catch (err) { toast(err.message, { error: true }); }
     };
 
-    const fanModes = Object.entries(d.fan.modes || {}).map(([key, name]) => ({ key, name }));
+    const fan = d.fan, rq = fan.request;
+    const waiting = !!rq && ['asking', 'working'].includes(rq.state);
+    const fanOrder = ['silent', 'balanced', 'turbo']; // quiet to fast
+    const fanModes = Object.entries(fan.modes || {}).map(([key, name]) => ({ key, name })).sort((a, b) => fanOrder.indexOf(a.key) - fanOrder.indexOf(b.key));
+
+    // The same thing as a command, for when the Windows prompt doesn't show.
+    const byHand = (command) => h('details', { class: 'fan-hand' }, h('summary', null, 'No prompt? Do it yourself'),
+      h('p', { class: 'muted' }, 'Open PowerShell as administrator (Start menu › type PowerShell › Run as administrator) and paste:'),
+      h('div', { class: 'codeblock' }, h('div', { class: 'cb-head' }, h('span', null, 'PowerShell (administrator)'),
+        h('button', { class: 'copy', 'aria-label': 'Copy command', onclick: () => copyText(command) }, icon('copy', 'sm'))), h('pre', null, command)));
+
+    // Starts the one Windows prompt, then keeps checking until it has been answered and the installer has finished.
+    const ask = (action, confirmText, sent) => async (e) => {
+      if (!confirm(confirmText)) return;
+      await busyNow(e, async () => { await api(`/api/power/fan/${action}`, {}); toast(sent); });
+      loadPower();
+    };
+
     let fanRow;
-    if (!d.fan.available) fanRow = null;
-    else if (d.fan.allowed) {
-      fanRow = seg(fanModes, d.fan.current?.key ? d.fan.modes[d.fan.current.key] : p.fanMode?.name, (it) => act(() => api('/api/power/fan', { mode: it.key }), () => `Fan profile: ${it.name}`));
+    if (!fan.available) fanRow = null;
+    else if (waiting) {
+      fanRow = h('div', { class: 'notice' }, icon('loader-circle', 'spin'), h('div', { class: 'grow' },
+        h('span', null, h('strong', null, rq.state === 'asking' ? 'Waiting for your answer on the laptop… ' : 'Setting it up… '),
+          rq.state === 'asking'
+            ? 'A Windows permission prompt should be open now. If you don’t see it, look for a flashing shield in the taskbar.'
+            : 'Windows said yes. This takes a few seconds.'),
+        rq.state === 'asking' && byHand(rq.action === 'allow' ? fan.commands.allow : fan.commands.revoke)));
+    } else if (fan.allowed) {
+      const current = fan.current?.key ? fan.modes[fan.current.key] : p.fanMode?.name;
+      fanRow = h('div', { class: 'grow fan-on' },
+        seg(fanModes, current, (it) => act(() => api('/api/power/fan', { mode: it.key }), () => `Fan profile: ${it.name}`)),
+        h('div', { class: 'muted fan-state' }, icon('shield-check', 'sm'), ' Fan control is on. It stays on, also after a restart, until you turn it off. ',
+          h('button', { class: 'link-btn', type: 'button', onclick: ask('disable', 'Windows will ask for administrator permission once more to turn fan control off. Fan speeds will keep showing. Continue?', 'Approve the Windows prompt on the laptop.') }, 'Turn off…')),
+        rq && ['cancelled', 'failed'].includes(rq.state) && rq.action === 'revoke' && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), rq.message || 'That didn’t work.'),
+        fan.current?.error && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), `The laptop said: ${fan.current.error}`));
     } else {
+      const failed = rq && ['cancelled', 'failed'].includes(rq.state) && rq.action === 'allow';
       fanRow = h('div', { class: 'notice' }, icon('shield-check'), h('div', { class: 'grow' },
-        h('span', null, h('strong', null, 'Fan profile control is off. '), 'ASUS only lets administrators change the fan profile, so Tethernet needs a small helper that runs with administrator rights. It accepts only three words (Silent, Performance, Turbo) and nothing else. This is optional: you can leave it off and use Armoury Crate instead.'),
-        h('div', null, h('button', { class: 'btn sm', onclick: async (e) => {
-          if (!confirm('Windows will ask for administrator permission on the laptop to install the fan helper with fan profile control. Continue?')) return;
-          await busyNow(e, async () => { await api('/api/power/fan/enable', {}); toast('Approve the Windows prompt on the laptop, then reopen this panel.'); });
-        } }, 'Allow fan control…'), ' ', h('span', { class: 'muted', style: { fontSize: '12.5px' } }, 'Undo any time: run scripts\\install-fan-helper.ps1 -Remove as administrator.'))));
+        h('span', null, h('strong', null, 'Fan profile control is off. '), 'ASUS only lets administrators change the fan profile, so Tethernet needs a small helper that runs with administrator rights. It accepts only three words (Silent, Performance, Turbo) and nothing else. You give permission once, and it stays on until you turn it off here. This is optional: you can leave it off and use Armoury Crate instead.'),
+        failed && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), (rq.message || 'That didn’t work.') + ' Nothing was changed.'),
+        h('div', null, h('button', { class: 'btn sm', onclick: ask('enable', 'Windows will ask for administrator permission on the laptop, once. After that Tethernet can switch the fan profile until you turn it off here. Continue?', 'Look for the Windows permission prompt on the laptop.') }, failed ? 'Try again' : 'Allow fan control…')),
+        failed && byHand(fan.commands.allow)));
     }
+
+    clearTimeout(fanPoll);
+    if (waiting) fanPoll = setTimeout(loadPower, 1500);
 
     clear(powerBox,
       h('div', { class: 'power-row' }, h('span', { class: 'k' }, 'Power mode'),

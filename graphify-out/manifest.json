@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "public/js/views/live.js": {
-    "mtime": 1794210470.9285133,
-    "seen": 1794211243.0736763,
-    "ast_hash": "98c3a24939c2b75aa391a643ee4239f8",
+    "mtime": 1794841575.505846,
+    "seen": 1794841780.792916,
+    "ast_hash": "72c41c14025943e44c88800c485e2d74",
     "semantic_hash": ""
   },
   "public/js/views/more.js": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794838570.058115,
-    "seen": 1794838872.589281,
-    "ast_hash": "29a2e6837987d44024b9b8d5e2a8257e",
+    "mtime": 1794841334.8920686,
+    "seen": 1794841780.792916,
+    "ast_hash": "1764ca23a66021d8b32d8fe7422ce7a1",
     "semantic_hash": ""
   },
   "server/localworker.js": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794838859.9009166,
-    "seen": 1794838872.589281,
-    "ast_hash": "b48294a98a4683e0927339fada8e12e8",
+    "mtime": 1794841632.2181497,
+    "seen": 1794841780.792916,
+    "ast_hash": "f043d7b0affe66e311c3fa0c50992aa9",
     "semantic_hash": ""
   },
   "public/index.html": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "scripts/install-fan-helper.ps1": {
-    "mtime": 1794210242.531395,
-    "seen": 1794211243.0736763,
-    "ast_hash": "72387c86c133f2a99d9de0fed85c1512",
+    "mtime": 1794841317.5955994,
+    "seen": 1794841780.792916,
+    "ast_hash": "6144de72ebd6f0876bd25a25216ed176",
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794817575.0332658,
-    "seen": 1794838872.589281,
-    "ast_hash": "161e1b193671cc2058d6d62cdb1871bf",
+    "mtime": 1794841755.6200817,
+    "seen": 1794841780.792916,
+    "ast_hash": "f62640e2508bb98241b867488241b128",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "server/power.js": {
-    "mtime": 1794217935.6623054,
-    "seen": 1794227864.6096315,
-    "ast_hash": "3ee703602f14353ab1c9b4d89a0c532a",
+    "mtime": 1794841473.7107284,
+    "seen": 1794841780.792916,
+    "ast_hash": "4f57f34e215bf165afac0150ce5fb835",
     "semantic_hash": ""
   },
   "server/ps/power-set.ps1": {
@@ -1449,6 +1449,12 @@
     "mtime": 1794840843.129904,
     "seen": 1794841138.6002688,
     "ast_hash": "86df7db80518c2c73d800a5e2b72297c",
+    "semantic_hash": ""
+  },
+  "test/fan.test.mjs": {
+    "mtime": 1794841480.8310816,
+    "seen": 1794841780.792916,
+    "ast_hash": "f2bcb4ba045086f7402b9495fd69c5ea",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

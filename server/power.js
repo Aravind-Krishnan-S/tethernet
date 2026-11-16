@@ -1,6 +1,6 @@
 // Changing power settings on the laptop running the hub: Windows power mode and power plan (no admin needed), and the
 // ASUS fan profile through the optional fan helper (admin, opt-in; see scripts/install-fan-helper.ps1 -AllowFanMode).
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './config.js';
@@ -17,7 +17,7 @@ export const MODES = {
 // Values the ASUS firmware takes for its performance mode (the same ones G-Helper sends).
 export const FAN_MODES = { balanced: 'Performance', turbo: 'Turbo', silent: 'Silent' };
 
-const HELPER_DIR = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Tether');
+const HELPER_DIR = process.env.TETHER_FAN_DIR || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Tether'); // TETHER_FAN_DIR: tests only
 const ALLOW_FILE = path.join(HELPER_DIR, 'bin', 'allow-fan-mode');
 const REQUEST_DIR = path.join(HELPER_DIR, 'requests');
 
@@ -59,6 +59,67 @@ export async function setPlan(guid) {
   return { plan: plan.name };
 }
 
+// ---- turning fan profile control on or off ----
+// One Windows administrator prompt switches it on. The startup task and the marker then stay (also after a restart or
+// an update of Tethernet) until it is switched off here, which is one more prompt. The prompt is opened by PowerShell's
+// Start-Process -Verb RunAs, and the result is read back from the installer (scripts/install-fan-helper.ps1).
+const INSTALLER = path.join(ROOT, 'scripts', 'install-fan-helper.ps1');
+const RESULT_FILE = path.join(HELPER_DIR, 'last-install.txt');
+const ASK_MS = 150_000;  // Windows' own prompt gives up after about two minutes
+const WORK_MS = 90_000;  // the installer itself takes about ten seconds
+let request = null;      // { action: 'allow' | 'revoke', state, message, at, launchedAt }
+
+const installerArgs = (action) => `-ExecutionPolicy Bypass -File "${INSTALLER}"${action === 'allow' ? ' -AllowFanMode' : action === 'remove' ? ' -Remove' : ''}`;
+/** The same thing as a command to paste into an administrator PowerShell, if the prompt doesn't show. */
+export const installerCommand = (action) => `powershell ${installerArgs(action)}`;
+const LAUNCH = 'try { Start-Process -FilePath powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList $env:TETHERNET_ELEVATE_ARGS } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }';
+
+function readResult() {
+  try { return JSON.parse(fs.readFileSync(RESULT_FILE, 'utf8').replace(/^﻿/, '')); } catch { return null; }
+}
+
+/** What the UI shows about the latest request: asking -> working -> done, or cancelled / failed with the reason. */
+function requestView() {
+  if (!request) return null;
+  const r = { action: request.action, state: request.state, message: request.message, at: request.at };
+  if (r.state === 'asking' && Date.now() - request.at > ASK_MS) { r.state = 'failed'; r.message = 'Nobody answered the Windows prompt in time. Try again.'; }
+  if (r.state === 'working') {
+    const res = readResult();
+    if (res && res.at >= request.at) { r.state = res.ok ? 'done' : 'failed'; r.message = res.message || null; }
+    else if (Date.now() - request.launchedAt > WORK_MS) { r.state = 'failed'; r.message = 'Windows started the installer but it didn’t finish. You can run the command below yourself.'; }
+  }
+  return r;
+}
+
+/**
+ * Opens the Windows administrator prompt for the installer. action: 'allow' (turn fan profile control on) or 'revoke'
+ * (turn it off; fan speeds keep showing). Returns at once; the outcome shows up in fanStatus().request.
+ * The launcher must NOT be spawned "detached": PowerShell never starts that way from the Tethernet app's window-less hub,
+ * which is why the prompt used to never appear.
+ */
+export function elevateFan(action) {
+  onWindows();
+  if (!['allow', 'revoke'].includes(action)) throw httpError(400, 'Unknown action.');
+  const now = requestView();
+  if (now && ['asking', 'working'].includes(now.state)) throw httpError(409, 'Windows is already waiting for your answer. Look for the permission prompt, or the flashing shield in the taskbar.');
+  if (!fs.existsSync(INSTALLER)) throw httpError(500, 'The fan helper installer is missing from this copy of Tethernet.');
+  const req = (request = { action, state: 'asking', message: null, at: Date.now(), launchedAt: 0 });
+  // TETHER_TEST_ELEVATE replaces the launcher in tests only, so they never open a real Windows prompt.
+  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', process.env.TETHER_TEST_ELEVATE || LAUNCH], {
+    windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TETHERNET_ELEVATE_ARGS: `-NoProfile ${installerArgs(action)}` },
+  });
+  let err = '';
+  child.stderr.on('data', (d) => { err = (err + d).slice(-400); });
+  child.on('error', (e) => { if (request === req) { req.state = 'failed'; req.message = `Couldn’t start PowerShell: ${e.message}`; } });
+  child.on('close', (code) => {
+    if (request !== req || req.state !== 'asking') return;
+    if (code === 0) { req.state = 'working'; req.launchedAt = Date.now(); }
+    else if (/cancel|declin/i.test(err)) { req.state = 'cancelled'; req.message = 'The Windows permission prompt was declined.'; }
+    else { req.state = 'failed'; req.message = err.trim() || `Windows didn’t start the installer (exit ${code}).`; }
+  });
+  return requestView();
+}
+
 /** Fan control works only when an administrator installed the helper with -AllowFanMode. */
 export function fanStatus() {
   if (process.platform !== 'win32') return { available: false, allowed: false };
@@ -69,7 +130,7 @@ export function fanStatus() {
     const j = JSON.parse(fs.readFileSync(path.join(HELPER_DIR, 'fans.json'), 'utf8'));
     if (j.perfMode && Date.now() - j.at < 60_000) current = j.perfMode;
   } catch { /* helper not running */ }
-  return { available: true, installed, allowed, current, modes: FAN_MODES };
+  return { available: true, installed, allowed, current, modes: FAN_MODES, request: requestView(), commands: { allow: installerCommand('allow'), revoke: installerCommand('revoke') } };
 }
 
 /** Hands the request to the helper (which runs as SYSTEM and accepts only these three words), then waits for it. */

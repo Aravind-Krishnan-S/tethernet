@@ -22,7 +22,6 @@ import * as grid from './grid.js';
 import * as desk from './desk/index.js';
 import * as spotify from './desk/integrations/spotify.js';
 import QRCode from 'qrcode';
-import { spawn } from 'node:child_process';
 import { startLocalWorker, stopLocalWorker, restartLocalWorker } from './localworker.js';
 
 // ---------- static files ----------
@@ -242,13 +241,19 @@ const routes = {
   'POST /api/power/mode': async (req, res, b) => { const r = await power.setMode(String(b.mode)); audit('me', 'power.mode', r.mode, auth.clientIp(req)); return r; },
   'POST /api/power/plan': async (req, res, b) => { const r = await power.setPlan(b.guid); audit('me', 'power.plan', r.plan, auth.clientIp(req)); return r; },
   'POST /api/power/fan': async (req, res, b) => { const r = await power.setFan(String(b.mode)); audit('me', 'power.fan', r.fanMode, auth.clientIp(req)); return r; },
+  // Switching fan profile control on or off is one Windows administrator prompt on the laptop, so it only makes sense when
+  // someone is sitting at it. The outcome shows in GET /api/power (fan.request); see power.elevateFan.
   'POST /api/power/fan/enable': async (req) => {
-    // Opens a Windows administrator prompt on the laptop, so it only makes sense when someone is sitting at it.
     if (!auth.isLocal(req)) throw Object.assign(new Error('Turn on fan control from the laptop itself: Windows will ask for administrator permission there.'), { status: 403 });
-    const script = path.join(ROOT, 'scripts', 'install-fan-helper.ps1');
-    spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','"${script.replace(/'/g, "''")}"','-AllowFanMode'`], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const r = power.elevateFan('allow');
     audit('me', 'power.fan_control_requested', null, auth.clientIp(req));
-    return { ok: true };
+    return r;
+  },
+  'POST /api/power/fan/disable': async (req) => {
+    if (!auth.isLocal(req)) throw Object.assign(new Error('Turn off fan control from the laptop itself: Windows will ask for administrator permission there.'), { status: 403 });
+    const r = power.elevateFan('revoke');
+    audit('me', 'power.fan_control_off_requested', null, auth.clientIp(req));
+    return r;
   },
   'GET /api/friends': async () => friends.list(),
   'POST /api/friends/name': async (req, res, b) => ({ name: friends.setHubName(b.name) }),

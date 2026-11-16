@@ -1,17 +1,17 @@
 # Graph Report - tether  (2026-11-16)
 
 ## Corpus Check
-- 156 files · ~213,654 words
+- 157 files · ~215,970 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 29 file(s) not represented in the graph (top: (none) 7, .xml 7, .css 5)
 
 ## Summary
-- 2559 nodes · 6522 edges · 125 communities (94 shown, 31 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 153 edges (avg confidence: 0.86)
+- 2579 nodes · 6563 edges · 127 communities (95 shown, 32 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 154 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `50ba69a2`
+- Built from commit: `92187279`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -28,7 +28,7 @@
 - index.js
 - obs.js
 - e2e.test.mjs
-- db.js
+- ref_node_path
 - mount
 - CLAUDE.md
 - grid.js
@@ -40,13 +40,13 @@
 - mount
 - ref_node_fs
 - package.json
-- icon
+- api
 - Tethernet
 - updates
 - Changelog
 - Benchmarks
 - Review (shark panel) — summary
-- ref_node_child_process
+- ref_node_os
 - CODE_OF_CONDUCT.md
 - copyText
 - docker.js
@@ -75,14 +75,14 @@
 - Security policy
 - 📱 Set up your phone
 - 💻 Set up the PC
-- IntPtr
+- Windows
 - api
 - desk/ai.js
 - h
 - widgets/pc.js
-- integrations/tasks.js
+- act
 - tasks.js
-- Interfaces
+- auth.js
 - i18n.js
 - ping.js
 - CoreAudio.Mixer
@@ -91,7 +91,7 @@
 - Helper.Dispatch
 - calendar.js
 - portable.js
-- Display
+- IntPtr
 - rules.js
 - ai-work.js
 - helper.cs
@@ -107,22 +107,24 @@
 - charge.js
 - desk/controls.js
 - WebViewClient
-- server/apps.js
+- mount
 - commands.js
 - radio.js
 - spotify.js
 - Keys
-- tiles.js
+- desk/index.js
 - desk/ai.js
 - ai-util.js
 - ha.js
+- location.js
+- fan.test.mjs
+- scripts
 - grid.test.mjs
+- server/terminal.js
 - desk-controls.test.mjs
 - e2e-providers.test.mjs
 - friends.test.mjs
 - bench.mjs
-- ref_node_os
-- batteries.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `$` - 220 edges
@@ -133,8 +135,8 @@
 6. `toast()` - 63 edges
 7. `h()` - 43 edges
 8. `t()` - 42 edges
-9. `create()` - 38 edges
-10. `mount()` - 38 edges
+9. `mount()` - 39 edges
+10. `create()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Native helper (`server/desk/native/index.js`, control-deck worker)` --references--> `audio()`  [INFERRED]
@@ -145,8 +147,8 @@
   docs/DESK.md → server/apps.js
 - `Tethernet modules you may import (read only)` --references--> `lockWorkstation()`  [INFERRED]
   docs/DESK.md → server/apps.js
-- `URLs` --references--> `isLocal()`  [INFERRED]
-  docs/DESK.md → server/auth.js
+- `Tethernet modules you may import (read only)` --references--> `getSetting()`  [INFERRED]
+  docs/DESK.md → server/db.js
 
 ## Import Cycles
 - 2-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/fans.js -> public/desk/panel/main.js`
@@ -154,23 +156,23 @@
 - 2-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/stack.js -> public/desk/panel/main.js`
 - 3-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/fans.js -> public/desk/panel/widgets/helpers.js -> public/desk/panel/main.js`
 
-## Communities (125 total, 31 thin omitted)
+## Communities (127 total, 32 thin omitted)
 
 ### Community 0 - "main.js"
 Cohesion: 0.12
-Nodes (35): stopAutoShare(), clear(), mark(), appOffs, authScreen(), boot(), connDots, cycleTheme() (+27 more)
+Nodes (36): stopAutoShare(), clear(), mark(), appOffs, authScreen(), boot(), connDots, cycleTheme() (+28 more)
 
 ### Community 1 - "server/hub.js"
 Cohesion: 0.10
-Nodes (37): appendOutput(), authWorker(), cancelJob(), checkSyncKey(), createWorker(), fans(), fansByWorker, finishJob() (+29 more)
+Nodes (35): appendOutput(), authWorker(), checkSyncKey(), createWorker(), fans(), fansByWorker, finishJob(), freshFans() (+27 more)
 
 ### Community 2 - "e2e-ai.test.mjs"
 Cohesion: 0.18
 Nodes (10): anon, APP, procs, req(), SCRATCH, sess(), sleep(), TMP (+2 more)
 
 ### Community 3 - "server/files.js"
-Cohesion: 0.12
-Nodes (30): BACKUP_DIR, backupStore(), cleanName(), download(), FILES_DIR, freeName(), httpError(), list() (+22 more)
+Cohesion: 0.19
+Nodes (23): BACKUP_DIR, backupStore(), cleanName(), download(), FILES_DIR, freeName(), httpError(), list() (+15 more)
 
 ### Community 4 - "ci.yml"
 Cohesion: 0.15
@@ -201,20 +203,20 @@ Cohesion: 0.19
 Nodes (20): authAnswer(), buildDeck(), deckAct(), deckAllowed(), deckSnapshot(), empty(), ensure(), obsCfg() (+12 more)
 
 ### Community 11 - "e2e.test.mjs"
-Cohesion: 0.24
-Nodes (7): APP, jobDone(), procs, sleep(), TMP, up(), waitFor()
+Cohesion: 0.13
+Nodes (12): items, out, root, { version }, APP, jobDone(), procs, sleep() (+4 more)
 
-### Community 12 - "db.js"
-Cohesion: 0.16
-Nodes (12): BIND, DATA_DIR, PORT, PUBLIC_DIR, ROOT, db, getStmt, prune() (+4 more)
+### Community 12 - "ref_node_path"
+Cohesion: 0.09
+Nodes (27): closeProcess(), ICON_DIR, launch(), listApps(), runPs(), runPsCommand(), BIND, DATA_DIR (+19 more)
 
 ### Community 13 - "mount"
-Cohesion: 0.19
-Nodes (17): css(), socketUrl(), listeners, live, loadXterm(), mount(), attach(), endSession() (+9 more)
+Cohesion: 0.25
+Nodes (15): css(), socketUrl(), loadXterm(), mount(), attach(), endSession(), fitNow(), newSession() (+7 more)
 
 ### Community 15 - "grid.js"
-Cohesion: 0.14
-Nodes (24): session(), addModelDir(), bins(), carry(), err(), fail(), findBin(), freePort() (+16 more)
+Cohesion: 0.13
+Nodes (28): favorites(), setFavorite(), session(), getSetting(), setSetting(), addModelDir(), bins(), carry() (+20 more)
 
 ### Community 16 - "README.md"
 Cohesion: 0.25
@@ -237,12 +239,12 @@ Cohesion: 0.16
 Nodes (8): [port, label, ...models], seen, [port, kind, label, keyArg, ...rest], seen, APP, raw(), srv, TMP
 
 ### Community 28 - "package.json"
-Cohesion: 0.06
-Nodes (42): bin, tethernet, dependencies, leaflet@^1.9.4, lucide-static@^1.67.0, @lydell/node-pty@1.2.0-beta.18, qrcode@1.5.4, uplot@^1.6.32 (+34 more)
+Cohesion: 0.08
+Nodes (30): bin, tethernet, dependencies, leaflet@^1.9.4, lucide-static@^1.67.0, @lydell/node-pty@1.2.0-beta.18, qrcode@1.5.4, uplot@^1.6.32 (+22 more)
 
-### Community 29 - "icon"
-Cohesion: 0.23
-Nodes (20): appIcon(), api(), busy(), busyNow(), clock(), mount(), filtered(), launch() (+12 more)
+### Community 29 - "api"
+Cohesion: 0.31
+Nodes (11): appIcon(), api(), listeners, live, mount(), filtered(), launch(), load() (+3 more)
 
 ### Community 30 - "Tethernet"
 Cohesion: 0.11
@@ -264,9 +266,9 @@ Nodes (3): Benchmarks, Findings fixed because of the benchmarks, Open
 Cohesion: 0.50
 Nodes (3): Fixed, Needs a decision / still open, Review (shark panel) — summary
 
-### Community 35 - "ref_node_child_process"
-Cohesion: 0.14
-Nodes (9): items, out, root, { version }, APP, hub, req(), TMP (+1 more)
+### Community 35 - "ref_node_os"
+Cohesion: 0.15
+Nodes (8): child, env, [major, minor], root, APP, hub, req(), TMP
 
 ### Community 39 - "copyText"
 Cohesion: 0.15
@@ -277,12 +279,12 @@ Cohesion: 0.17
 Nodes (20): act(), controlEnabled(), findClis(), firstLine(), fmt(), fmtBytes(), isPodman(), jsonItems() (+12 more)
 
 ### Community 41 - "PreserveSig"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (4): IAudioCaptureClient, IAudioClient, IAudioSessionControl2, ISimpleAudioVolume
 
 ### Community 42 - "server/friends.js"
-Cohesion: 0.06
-Nodes (90): Signed requests between hubs, allowedNetwork(), checkLocked(), clientIp(), failures, finishReset(), globalFails, hash() (+82 more)
+Cohesion: 0.11
+Nodes (45): Signed requests between hubs, home(), jobs, killTree(), splitArgs(), start(), job, accept() (+37 more)
 
 ### Community 43 - "ai-quota.js"
 Cohesion: 0.14
@@ -293,16 +295,16 @@ Cohesion: 0.08
 Nodes (42): armButton(), averageColor(), chart(), color(), cssVar(), currentProcessesSort(), fillIcon(), fmtMem() (+34 more)
 
 ### Community 46 - "h"
-Cohesion: 0.15
-Nodes (43): connectQr(), openConnectDialog(), copyText(), h(), icon(), toast(), mount(), addMsg() (+35 more)
+Cohesion: 0.18
+Nodes (37): connectQr(), openConnectDialog(), busy(), busyNow(), clock(), copyText(), h(), icon() (+29 more)
 
 ### Community 47 - "main.rs"
 Cohesion: 0.08
 Nodes (12): CREATE_NO_WINDOW, device_name(), free_port(), get_state(), hidden(), Hub, main(), open_hub() (+4 more)
 
 ### Community 49 - "power.js"
-Cohesion: 0.23
-Nodes (16): Tethernet modules you may import (read only), topApps(), ALLOW_FILE, FAN_MODES, fanStatus(), HELPER_DIR, httpError(), MODES (+8 more)
+Cohesion: 0.18
+Nodes (22): Tethernet modules you may import (read only), topApps(), ALLOW_FILE, elevateFan(), FAN_MODES, fanStatus(), httpError(), INSTALLER (+14 more)
 
 ### Community 50 - "main.go"
 Cohesion: 0.08
@@ -333,8 +335,8 @@ Cohesion: 0.80
 Nodes (4): heading(), maybeOpen(), showNet(), step()
 
 ### Community 66 - "desk/index.js"
-Cohesion: 0.18
-Nodes (12): allowKill(), WIDGETS, widgets(), ORDER, routes, snapshot(), switchAllowed(), handle() (+4 more)
+Cohesion: 0.32
+Nodes (7): allowKill(), WIDGETS, widgets(), ORDER, routes, snapshot(), switchAllowed()
 
 ### Community 67 - "screenshots.mjs"
 Cohesion: 0.20
@@ -356,16 +358,12 @@ Nodes (3): Android: the Tethernet app (Tailscale built in), iPhone (or any phone
 Cohesion: 0.67
 Nodes (3): Option A: the Tethernet app (recommended, nothing else to install), Option B: plain Node.js (any PC, no installer), 💻 Set up the PC
 
-### Community 73 - "IntPtr"
-Cohesion: 0.13
-Nodes (6): Batteries, DEVPROPKEY, Midi, MIDIOUTCAPS, SP_DEVINFO_DATA, Windows
-
 ### Community 74 - "api"
 Cohesion: 0.15
 Nodes (28): anyNeeds(), api(), applyState(), applyWork(), emit(), evDrain(), evMark(), evOffer() (+20 more)
 
 ### Community 75 - "desk/ai.js"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (20): ask(), configureHook(), cut(), detailOf(), handleHook(), head(), hookCommand(), hookInstalled() (+12 more)
 
 ### Community 76 - "h"
@@ -376,17 +374,17 @@ Nodes (27): evSeq, h(), actionsView(), audioView(), button(), chooser(), create(
 Cohesion: 0.07
 Nodes (47): ago(), API, bridge, cfg, D, DEFAULT_CFG, gpuMem(), gpusOf() (+39 more)
 
-### Community 78 - "integrations/tasks.js"
+### Community 78 - "act"
 Cohesion: 0.16
-Nodes (6): home(), jobs, killTree(), splitArgs(), start(), job
+Nodes (36): act(), action(), applyProfile(), audio(), call(), controlRadioMedia(), ensureTicker(), invalidate() (+28 more)
 
 ### Community 79 - "tasks.js"
-Cohesion: 0.18
-Nodes (22): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toCounts(), toPercents() (+14 more)
+Cohesion: 0.17
+Nodes (24): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toCounts(), toPercents() (+16 more)
 
-### Community 80 - "Interfaces"
-Cohesion: 0.20
-Nodes (9): Config (`server/desk/config.js`, core worker), Desk panel: build contract, Events / push (`server/desk/push.js`, core worker), Interfaces, Native helper (`server/desk/native/index.js`, control-deck worker), Router (`server/desk/index.js`, core worker), Rules for every worker, URLs (+1 more)
+### Community 80 - "auth.js"
+Cohesion: 0.08
+Nodes (38): Config (`server/desk/config.js`, core worker), Desk panel: build contract, Events / push (`server/desk/push.js`, core worker), Interfaces, Native helper (`server/desk/native/index.js`, control-deck worker), Router (`server/desk/index.js`, core worker), Rules for every worker, URLs (+30 more)
 
 ### Community 81 - "i18n.js"
 Cohesion: 0.31
@@ -397,16 +395,16 @@ Cohesion: 0.36
 Nodes (5): pingOnce(), sample(), samples, start(), tick()
 
 ### Community 83 - "CoreAudio.Mixer"
-Cohesion: 0.11
-Nodes (7): CoreAudio, IAudioEndpointVolume, IAudioMeterInformation, IAudioSessionEnumerator, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator
+Cohesion: 0.14
+Nodes (8): CoreAudio, IAudioEndpointVolume, IAudioMeterInformation, IAudioSessionEnumerator, IAudioSessionManager2, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator
 
 ### Community 84 - "editor.js"
 Cohesion: 0.06
 Nodes (98): actionFields(), ACTIONS, activeRules, addShortcut(), addWidget(), apiFetch(), appearanceEditor(), applyLanguageUi() (+90 more)
 
 ### Community 85 - "native/index.js"
-Cohesion: 0.26
-Nodes (12): available, call(), CS, dllPath(), failAll(), pending, powershell(), ready() (+4 more)
+Cohesion: 0.16
+Nodes (17): devices, kindOf(), read(), routes, snapshot(), available, call(), CS (+9 more)
 
 ### Community 87 - "Helper.Dispatch"
 Cohesion: 0.12
@@ -420,25 +418,25 @@ Nodes (29): DAY_CODES, daysIn(), dow(), duration(), expand(), findZone(), fmtCac
 Cohesion: 0.16
 Nodes (25): ALIAS, audioMixer(), audioSet(), audioSnapshot(), available, batteries(), call(), has (+17 more)
 
-### Community 90 - "Display"
-Cohesion: 0.14
-Nodes (4): DEVMODE, Display, PHYSICAL_MONITOR, POINT
+### Community 90 - "IntPtr"
+Cohesion: 0.09
+Nodes (9): Batteries, DEVMODE, DEVPROPKEY, Display, Midi, MIDIOUTCAPS, PHYSICAL_MONITOR, POINT (+1 more)
 
 ### Community 91 - "rules.js"
 Cohesion: 0.13
-Nodes (20): act(), active, allowed(), check(), clock(), compare(), evaluate(), extra (+12 more)
+Nodes (21): act(), active, allowed(), check(), clock(), compare(), evaluate(), extra (+13 more)
 
 ### Community 93 - "ai-work.js"
 Cohesion: 0.15
-Nodes (25): refresh(), home(), walk(), alive(), base(), candidates, codexCwd, codexDetails (+17 more)
+Nodes (24): refresh(), home(), alive(), base(), candidates, codexCwd, codexDetails, currentSessions() (+16 more)
 
 ### Community 94 - "helper.cs"
-Cohesion: 0.08
-Nodes (7): TetherDesk, IAudioSessionManager2, IPropertyStore, MMDeviceEnumeratorCom, PolicyConfigCom, PropKey, PropVariant
+Cohesion: 0.09
+Nodes (6): TetherDesk, IPropertyStore, MMDeviceEnumeratorCom, PolicyConfigCom, PropKey, PropVariant
 
 ### Community 95 - "core.js"
-Cohesion: 0.14
-Nodes (18): audio, fallbackRoutes, killAllowedError, media, nativeCall(), obs, obsSnapshot(), privacy (+10 more)
+Cohesion: 0.13
+Nodes (19): audio, fallbackRoutes, killAllowedError, media, nativeCall(), obs, obsSnapshot(), privacy (+11 more)
 
 ### Community 96 - "push.js"
 Cohesion: 0.15
@@ -453,8 +451,8 @@ Cohesion: 0.28
 Nodes (3): BuiltInTailscale, NetworkCallback, State
 
 ### Community 100 - "shortcuts.js"
-Cohesion: 0.23
-Nodes (13): builtin(), execute(), home(), remembered, run(), runById(), start(), state() (+5 more)
+Cohesion: 0.29
+Nodes (12): builtin(), execute(), home(), remembered, run(), runById(), start(), state() (+4 more)
 
 ### Community 102 - "desk-ai.test.mjs"
 Cohesion: 0.24
@@ -466,47 +464,63 @@ Nodes (5): check(), decide(), haSwitch(), start(), switchPower()
 
 ### Community 105 - "desk/controls.js"
 Cohesion: 0.08
-Nodes (66): lockWorkstation(), act(), action(), actionResults, applyProfile(), audio(), call(), controlRadioMedia() (+58 more)
+Nodes (34): lockWorkstation(), actionResults, coreRun(), describe(), DEVICE_OPS, duck, effectiveMedia(), execute() (+26 more)
 
-### Community 107 - "server/apps.js"
-Cohesion: 0.29
-Nodes (9): closeProcess(), favorites(), ICON_DIR, launch(), listApps(), runPs(), runPsCommand(), setFavorite() (+1 more)
+### Community 107 - "mount"
+Cohesion: 0.23
+Nodes (16): mount(), addMsg(), apply(), deviceCard(), fillDevices(), fillModels(), refresh(), refreshGrid() (+8 more)
 
 ### Community 108 - "commands.js"
-Cohesion: 0.47
+Cohesion: 0.38
 Nodes (5): get(), killTree(), results, runCommand(), running
 
 ### Community 111 - "radio.js"
-Cohesion: 0.11
-Nodes (37): captureProfile(), listen(), cacheKey(), check(), cleanName(), countries(), directory(), DirectoryUnavailable (+29 more)
+Cohesion: 0.12
+Nodes (34): captureProfile(), listen(), cacheKey(), check(), cleanName(), countries(), directory(), DirectoryUnavailable (+26 more)
 
 ### Community 112 - "spotify.js"
 Cohesion: 0.24
-Nodes (22): setSetting(), access(), act(), api(), b64u(), begin(), clientId(), complete() (+14 more)
+Nodes (20): access(), act(), api(), b64u(), begin(), clientId(), complete(), connected() (+12 more)
 
 ### Community 113 - "Keys"
 Cohesion: 0.17
 Nodes (5): INPUT, InputUnion, KEYBDINPUT, Keys, MOUSEINPUT
 
-### Community 114 - "tiles.js"
-Cohesion: 0.28
-Nodes (7): DIR, download(), inflight, serve(), slot(), VERSION, waiting
+### Community 114 - "desk/index.js"
+Cohesion: 0.23
+Nodes (12): handle(), readBody(), ROUTES, start(), seedWeather(), devicesWithLocations(), deviceForIp(), loadStatus() (+4 more)
 
 ### Community 115 - "desk/ai.js"
 Cohesion: 0.16
 Nodes (15): fail(), approvalItems(), decide(), HOOK_PATH, markPanelSeen(), start(), stop(), readJson() (+7 more)
 
 ### Community 116 - "ai-util.js"
-Cohesion: 0.29
-Nodes (18): claudeExtra(), displayName(), limit(), parseAntigravityLegacy(), parseAntigravityLimits(), parseAntigravityPlan(), parseClaudeLimits(), parseCodexBar() (+10 more)
+Cohesion: 0.26
+Nodes (19): claudeExtra(), displayName(), limit(), parseAntigravityLegacy(), parseAntigravityLimits(), parseAntigravityPlan(), parseClaudeLimits(), parseCodexBar() (+11 more)
 
 ### Community 117 - "ha.js"
 Cohesion: 0.28
 Nodes (15): base(), entitiesOf(), ha(), haCfg(), haWidgets(), message(), read(), routes (+7 more)
 
+### Community 118 - "location.js"
+Cohesion: 0.22
+Nodes (12): DERP, geoGet, geolocate(), geoSet, hostOf(), insert, isPublic(), latestBySource (+4 more)
+
+### Community 119 - "fan.test.mjs"
+Cohesion: 0.23
+Nodes (10): APP, FANDIR, fanState(), req(), settled(), sleep(), stop(), TMP (+2 more)
+
+### Community 120 - "scripts"
+Cohesion: 0.17
+Nodes (12): scripts, audit, bench, dev, pack:zip, start, test, test:ai (+4 more)
+
 ### Community 121 - "grid.test.mjs"
 Cohesion: 0.14
 Nodes (9): cookie(), req(), req(), APP, hub, llamaless, req(), TMP (+1 more)
+
+### Community 122 - "server/terminal.js"
+Cohesion: 0.29
+Nodes (7): armOrphanTimer(), attach(), create(), kill(), killAll(), sessions, SHELLS
 
 ### Community 123 - "desk-controls.test.mjs"
 Cohesion: 0.23
@@ -524,33 +538,25 @@ Nodes (5): APP, procs, sleep(), TMP, up()
 Cohesion: 0.25
 Nodes (6): APP, bench(), pct(), procs, TMP, chat()
 
-### Community 127 - "ref_node_os"
-Cohesion: 0.33
-Nodes (4): child, env, [major, minor], root
-
-### Community 128 - "batteries.js"
-Cohesion: 0.47
-Nodes (5): devices, kindOf(), read(), routes, snapshot()
-
 ## Knowledge Gaps
 - **2 isolated node(s):** `tethernet/net`, `tethernet`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 727 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 733 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `paused()` connect `rules.js` to `t`?**
-  _High betweenness centrality (0.161) - this node is a cross-community bridge._
+  _High betweenness centrality (0.162) - this node is a cross-community bridge._
 - **Are the 6 inferred relationships involving `$` (e.g. with `loadProcs()` and `netMax()`) actually correct?**
   _`$` has 6 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `tethernet/net`, `tethernet` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `main.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.12222222222222222 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11711711711711711 - nodes in this community are weakly interconnected._
 - **Why does `syncPauseUi()` connect `t` to `rules.js`?**
-  _High betweenness centrality (0.161) - this node is a cross-community bridge._
+  _High betweenness centrality (0.162) - this node is a cross-community bridge._
 - **Should `server/hub.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.1024390243902439 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
 - **Why does `$` connect `$` to `api`, `h`, `basic.js`, `widgets/pc.js`, `editor.js`, `t`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
+  _High betweenness centrality (0.158) - this node is a cross-community bridge._
