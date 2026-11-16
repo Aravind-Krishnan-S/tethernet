@@ -1077,9 +1077,7 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 
 /* ---------- fans (Tethernet): speeds and the profile switch in one card ---------- */
 .w-fans { padding: clamp(8px, 4cqh, 16px) clamp(10px, 3cqw, 18px); display: flex; flex-direction: column; gap: clamp(6px, 3cqh, 12px); }
-.w-fans .fan-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 6px; overflow: hidden; }
 .w-fans .fan-note { color: var(--muted); font-size: clamp(11px, 5cqh, 13px); line-height: 1.4; text-wrap: pretty; }
-.w-fans .meter { --c: rgb(var(--ambient)); }
 /* the middle button ("Performance") is the longest word, so it gets the most room */
 .fan-profile { display: grid; grid-template-columns: 1fr 1.55fr 1fr; gap: 6px; flex: none; }
 .fan-profile > .fan-note { grid-column: 1 / -1; }
@@ -1096,3 +1094,21 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 .meter .m-row { gap: 8px; }
 .meter .m-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meter .m-row > span:last-child { flex: none; white-space: nowrap; }
+
+/* ---------- ring gauges (Tethernet): Fans and Memory & disks ---------- */
+.rg-grid {
+  flex: 1; min-height: 0; margin-top: 4px; display: grid; align-content: center; justify-content: center; overflow: hidden;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(52px, 20cqw, 96px), 1fr));
+  gap: clamp(4px, 2cqh, 10px) clamp(4px, 2cqw, 10px);
+}
+.rg-cell { min-width: 0; display: grid; justify-items: center; gap: 2px; }
+.rg-ring { position: relative; width: min(100%, clamp(38px, 38cqh, 92px)); aspect-ratio: 1; container-type: size; display: grid; place-items: center; }
+.rg-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.rg-svg circle { fill: none; stroke-width: 4.6; }
+.rg-bg { stroke: rgba(255, 255, 255, .08); }
+.rg-fg { stroke: var(--rc, var(--c, rgb(var(--ambient)))); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s ease, stroke .3s; }
+.rg-val { position: relative; font-size: clamp(9px, 25cqmin, 22px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.rg-val small { margin-left: 1px; font-size: .6em; font-weight: 500; color: var(--muted); }
+.rg-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9.5px, 4.8cqh, 12px); color: var(--text); }
+.rg-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9px, 4.2cqh, 11px); color: var(--muted); }
+@container (max-height: 118px) { .rg-sub { display: none; } }

@@ -1,6 +1,7 @@
 // Adapted from PhoneBox (MIT, © Ersin Koç), github.com/ersinkoc/phonebox @ bd2f626.
 import { $, API, D, LEVEL_COLOR, LOCALE, MEDIA_HTML, METRICS, Q_STYLE, S_ORDER, ago, api, averageColor, buzz, cfg, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, haptic, hasProcessesPage, hist, hour12, keyButton, levelOf, media, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxIcon } from '../main.js';
 import { W } from '../registry.js';
+import { ringList, usageColor } from './rings.js';
 import { invalidateDeckState } from './controls.js';
 
 function bindProcessLink(box, sortTarget) {
@@ -309,14 +310,14 @@ W.meters = {
   create(box) {
     box.style.setProperty('--c', cssVar('--ram'));
     const up = h('span', 's-name');
-    const list = h('div', 'meters');
+    const list = h('div', 'rg-grid');
     box.append(h('div', 's-head', h('span', 's-label', 'Memory'), up), list);
     bindProcessLink(box, 'mem');
-    const meter = (name, txt, pct, c) => {
-      const e = h('div', 'meter', h('div', 'm-row', h('span', null, name), h('span', null, txt)), h('div', 'track', h('i')));
-      e.querySelector('i').style.width = Math.min(100, pct) + '%';
-      if (c) e.style.setProperty('--c', c);
-      return e;
+    const sync = ringList(list);
+    // one ring per figure: RAM, each GPU's memory and each disk; amber from 85 %, red from 95 %
+    const ring = (key, label, used, total, base, unit = ' GB') => {
+      const pct = total > 0 ? (used / total) * 100 : 0;
+      return { key, label, pct, text: Math.round(pct), unit: '%', detail: `${r1(used)} / ${Math.round(total)}${unit}`, color: usageColor(pct, base) };
     };
     return {
       update() {
@@ -324,16 +325,15 @@ W.meters = {
         if (!pc) return;
         const s = pc.uptimeSec, d = Math.floor(s / 86400), hr = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
         up.textContent = 'Up ' + (d ? `${d} d ${hr} h` : hr ? `${hr} h ${m} min` : `${m} min`);
-        const rows = [meter('RAM', `${r1(pc.ramUsedGb)} / ${Math.round(pc.ramTotalGb)} GB`, (pc.ramUsedGb / pc.ramTotalGb) * 100)];
-        // one row per GPU (the integrated one counts its shared memory); named once there is more than one
+        const items = [ring('ram', 'RAM', pc.ramUsedGb, pc.ramTotalGb, cssVar('--ram'))];
+        // one ring per GPU (the integrated one counts its shared memory); named once there is more than one
         const gpus = gpusOf(D.state);
         for (const g of gpus) {
-          const m = gpuMem(g);
-          if (m) rows.push(meter(gpus.length > 1 ? `${m.label === 'VRAM' ? 'VRAM' : 'GPU'} · ${shortGpu(g.name)}` : m.label === 'VRAM' ? 'VRAM' : 'GPU MEMORY',
-            `${r1(m.used)} / ${Math.round(m.total)} GB`, (m.used / m.total) * 100, cssVar('--gpu')));
+          const gm = gpuMem(g);
+          if (gm) items.push(ring(`gpu:${g.name}`, gpus.length > 1 ? shortGpu(g.name) : gm.label === 'VRAM' ? 'VRAM' : 'GPU mem', gm.used, gm.total, cssVar('--gpu')));
         }
-        const disks = h('div', 'disks', ...(pc.disks || []).map((dk) => meter(dk.name === '/' ? 'DISK' : dk.name, Math.round((dk.usedGb / dk.totalGb) * 100) + '%', (dk.usedGb / dk.totalGb) * 100, '#94a3b8')));
-        list.replaceChildren(...rows, disks);
+        for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
+        sync(items);
       },
     };
   },

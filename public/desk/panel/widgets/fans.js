@@ -2,6 +2,7 @@
 import { api, h, haptic, toast } from '../main.js';
 import { W } from '../registry.js';
 import { every } from './helpers.js';
+import { ringList } from './rings.js';
 
 W.fans = {
   needs: ['tick'],
@@ -9,6 +10,7 @@ W.fans = {
     box.classList.add('w-fans');
     const list = h('div', 'fan-list');
     const profile = h('div', 'fan-profile');
+    list.classList.add('rg-grid');
     box.append(h('div', 'w-title', o.title || 'Fans'), list, profile);
     let data = null, busy = false, pending = null, lastKey = '';
 
@@ -18,16 +20,17 @@ W.fans = {
       if (pending && data?.profile) data.profile.current = pending;
     };
 
+    const sync = ringList(list);
     const speeds = () => {
       const fans = data?.fans || [];
-      if (!data) return [h('div', 'empty', 'Loading…')];
-      if (!fans.length) return [h('div', 'fan-note', data.hint || 'This computer doesn’t report fan speeds.')];
-      const top = Math.max(8000, ...fans.map((f) => f.rpm));
-      return fans.map((f) => {
-        const row = h('div', 'meter', h('div', 'm-row', h('span', null, f.name), h('span', null, `${f.rpm.toLocaleString()} RPM`)), h('div', 'track', h('i')));
-        row.querySelector('i').style.width = Math.min(100, (f.rpm / top) * 100) + '%';
-        return row;
-      });
+      if (!data) { list.replaceChildren(h('div', 'empty', 'Loading…')); return; }
+      if (!fans.length) { list.replaceChildren(h('div', 'fan-note', data.hint || 'This computer doesn’t report fan speeds.')); return; }
+      const top = Math.max(8000, ...fans.map((f) => f.rpm)); // the ring is full at 8 000 RPM or the fastest fan seen
+      if (!list.querySelector('.rg-cell')) list.replaceChildren();
+      sync(fans.map((f) => ({
+        key: f.name, label: f.name, pct: (f.rpm / top) * 100, text: f.rpm >= 1000 ? (f.rpm / 1000).toFixed(1) : String(f.rpm), unit: f.rpm >= 1000 ? 'k' : '',
+        detail: `${f.rpm.toLocaleString()} RPM`, quiet: true,
+      })));
     };
 
     const modes = () => {
@@ -58,7 +61,7 @@ W.fans = {
       const key = JSON.stringify([data, busy, box.clientHeight]);
       if (!force && key === lastKey) return;
       lastKey = key;
-      list.replaceChildren(...speeds());
+      speeds();
       profile.replaceChildren(...modes());
       profile.hidden = !profile.children.length;
     }
