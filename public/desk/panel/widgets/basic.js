@@ -315,9 +315,9 @@ W.meters = {
     bindProcessLink(box, 'mem');
     const sync = ringList(list);
     // one ring per figure: RAM, each GPU's memory and each disk; amber from 85 %, red from 95 %
-    const ring = (key, label, used, total, base, unit = ' GB') => {
+    const ring = (key, label, icon, used, total, base) => {
       const pct = total > 0 ? (used / total) * 100 : 0;
-      return { key, label, pct, text: Math.round(pct), unit: '%', detail: `${r1(used)} / ${Math.round(total)}${unit}`, color: usageColor(pct, base) };
+      return { key, label, icon, pct, text: Math.round(pct), unit: '%', detail: `${r1(used)} / ${Math.round(total)} GB`, color: usageColor(pct, base) };
     };
     return {
       update() {
@@ -325,14 +325,14 @@ W.meters = {
         if (!pc) return;
         const s = pc.uptimeSec, d = Math.floor(s / 86400), hr = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
         up.textContent = 'Up ' + (d ? `${d} d ${hr} h` : hr ? `${hr} h ${m} min` : `${m} min`);
-        const items = [ring('ram', 'RAM', pc.ramUsedGb, pc.ramTotalGb, cssVar('--ram'))];
+        const items = [ring('ram', 'RAM', 'ram', pc.ramUsedGb, pc.ramTotalGb, cssVar('--ram'))];
         // one ring per GPU (the integrated one counts its shared memory); named once there is more than one
         const gpus = gpusOf(D.state);
         for (const g of gpus) {
           const gm = gpuMem(g);
-          if (gm) items.push(ring(`gpu:${g.name}`, gpus.length > 1 ? shortGpu(g.name) : gm.label === 'VRAM' ? 'VRAM' : 'GPU mem', gm.used, gm.total, cssVar('--gpu')));
+          if (gm) items.push(ring(`gpu:${g.name}`, gpus.length > 1 ? shortGpu(g.name) : gm.label === 'VRAM' ? 'VRAM' : 'GPU mem', 'gpu', gm.used, gm.total, cssVar('--gpu')));
         }
-        for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
+        for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.name === '/' ? 'disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
         sync(items);
       },
     };

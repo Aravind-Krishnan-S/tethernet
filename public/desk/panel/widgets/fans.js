@@ -28,8 +28,8 @@ W.fans = {
       const top = Math.max(8000, ...fans.map((f) => f.rpm)); // the ring is full at 8 000 RPM or the fastest fan seen
       if (!list.querySelector('.rg-cell')) list.replaceChildren();
       sync(fans.map((f) => ({
-        key: f.name, label: f.name, pct: (f.rpm / top) * 100, text: f.rpm >= 1000 ? (f.rpm / 1000).toFixed(1) : String(f.rpm), unit: f.rpm >= 1000 ? 'k' : '',
-        detail: `${f.rpm.toLocaleString()} RPM`, quiet: true,
+        key: f.name, label: f.name, icon: 'fan', pct: (f.rpm / top) * 100, text: f.rpm.toLocaleString(), unit: '',
+        detail: `${f.rpm.toLocaleString()} RPM`,
       })));
     };
 

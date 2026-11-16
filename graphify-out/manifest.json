@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/basic.js": {
-    "mtime": 1794841872.2856696,
-    "seen": 1794842185.267048,
-    "ast_hash": "4445107db03397e22e1901a2f7d042cc",
+    "mtime": 1794842273.434616,
+    "seen": 1794842365.932177,
+    "ast_hash": "2006bb684139bc9565f1b8f682297071",
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/controls.js": {
@@ -1440,9 +1440,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/fans.js": {
-    "mtime": 1794842025.3470645,
-    "seen": 1794842185.267048,
-    "ast_hash": "0d6619594b244150159436f3bb2126ed",
+    "mtime": 1794842273.4336169,
+    "seen": 1794842365.932177,
+    "ast_hash": "e253f5ddc160ac1dcf4800d05dcfc1ea",
     "semantic_hash": ""
   },
   "server/desk/fans.js": {
@@ -1458,9 +1458,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/rings.js": {
-    "mtime": 1794842025.3470645,
-    "seen": 1794842185.267048,
-    "ast_hash": "c1d2b590dbd3c57ea1ece1e6426c63d9",
+    "mtime": 1794842273.0937097,
+    "seen": 1794842365.932177,
+    "ast_hash": "a80e419874e22b8d72b6ad45ff1a82ce",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

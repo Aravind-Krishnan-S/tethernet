@@ -1,10 +1,24 @@
-// Compact ring gauges (Tethernet): the same numbers a bar shows, in a fraction of the space.
-// A cell is the ring with its figure in the middle, the name under it and (when there is room) a detail line.
+// Ring gauges (Tethernet), in the style of a phone's battery widget: a thick ring, the icon inside it, the figure large
+// underneath and the name small under that. The same numbers a bar shows, in a fraction of the space.
 import { h } from '../main.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-/** cell.set({ pct, text, unit, label, detail, color }): pct 0-100 fills the ring; color is any CSS color. */
+// Lucide icon paths (ISC), drawn at 24 × 24 with a 2 px stroke.
+const ICONS = {
+  fan: '<path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/>',
+  ram: '<path d="M12 12v-2M12 18v-2M16 12v-2M16 18v-2M2 11h1.5M20 18v-2M20.5 11H22M4 18v-2M8 12v-2M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/>',
+  gpu: '<path d="M2 17h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H2M2 21V3M7 17v3a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-3"/><circle cx="16" cy="11" r="2"/><circle cx="8" cy="11" r="2"/>',
+  disk: '<path d="M10 16h.01M6 16h.01M21.946 12.013H2.054"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+};
+
+/** The middle of a ring: a known icon name, or any short text (a drive letter, say). */
+function setIcon(el, icon) {
+  if (ICONS[icon]) el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>`;
+  else el.textContent = icon || '';
+}
+
+/** cell.set({ pct, text, unit, label, detail, color, icon }): pct 0-100 fills the ring; color is any CSS color. */
 export function ringCell() {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 44 44');
@@ -12,22 +26,22 @@ export function ringCell() {
   svg.setAttribute('aria-hidden', 'true');
   const circle = (cls) => {
     const c = document.createElementNS(NS, 'circle');
-    for (const [k, v] of Object.entries({ cx: 22, cy: 22, r: 18, pathLength: 100, class: cls })) c.setAttribute(k, String(v));
+    for (const [k, v] of Object.entries({ cx: 22, cy: 22, r: 18.5, pathLength: 100, class: cls })) c.setAttribute(k, String(v));
     return c;
   };
   const fg = circle('rg-fg');
   svg.append(circle('rg-bg'), fg);
-  const val = h('div', 'rg-val'), name = h('div', 'rg-name'), sub = h('div', 'rg-sub');
-  const cell = h('div', 'rg-cell', h('div', 'rg-ring', svg, val), name, sub);
+  const icon = h('div', 'rg-icon'), value = h('div', 'rg-value'), name = h('div', 'rg-name');
+  const cell = h('div', 'rg-cell', h('div', 'rg-ring', svg, icon), value, name);
   cell.setAttribute('role', 'img');
-  cell.set = ({ pct, text, unit, label, detail, color, quiet }) => { // quiet: the detail goes in the tooltip only, no line under the name
+  cell.set = ({ pct, text, unit, label, detail, color, icon: ic }) => {
     const p = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
     fg.style.strokeDasharray = `${p} 100`;
     cell.style.setProperty('--rc', color || '');
-    val.replaceChildren(String(text), unit ? h('small', null, unit) : '');
+    if (cell.dataset.icon !== String(ic)) { cell.dataset.icon = String(ic); setIcon(icon, ic); }
+    value.replaceChildren(String(text), unit ? h('small', null, unit) : '');
     name.textContent = label;
-    sub.textContent = quiet ? '' : (detail || '');
-    cell.title = detail ? `${label}: ${detail}` : '';
+    cell.title = detail ? `${label}: ${detail}` : label;   // the exact figures, on hover
     cell.setAttribute('aria-label', `${label}: ${text}${unit || ''}${detail ? ', ' + detail : ''}`);
   };
   return cell;

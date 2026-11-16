@@ -1095,20 +1095,21 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 .meter .m-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meter .m-row > span:last-child { flex: none; white-space: nowrap; }
 
-/* ---------- ring gauges (Tethernet): Fans and Memory & disks ---------- */
+/* ---------- ring gauges (Tethernet): a thick ring, the icon inside, the figure under it ---------- */
 .rg-grid {
   flex: 1; min-height: 0; margin-top: 4px; display: grid; align-content: center; justify-content: center; overflow: hidden;
-  grid-template-columns: repeat(auto-fit, minmax(clamp(52px, 20cqw, 96px), 1fr));
-  gap: clamp(4px, 2cqh, 10px) clamp(4px, 2cqw, 10px);
+  grid-template-columns: repeat(auto-fit, minmax(clamp(46px, 17cqw, 88px), 1fr));
+  gap: clamp(2px, 1.5cqh, 8px) clamp(4px, 2cqw, 10px);
 }
-.rg-cell { min-width: 0; display: grid; justify-items: center; gap: 2px; }
-.rg-ring { position: relative; width: min(100%, clamp(38px, 38cqh, 92px)); aspect-ratio: 1; container-type: size; display: grid; place-items: center; }
+.rg-cell { min-width: 0; display: grid; justify-items: center; gap: clamp(1px, .8cqh, 4px); }
+.rg-ring { position: relative; width: min(100%, clamp(34px, 32cqh, 76px)); aspect-ratio: 1; display: grid; place-items: center; }
 .rg-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.rg-svg circle { fill: none; stroke-width: 4.6; }
-.rg-bg { stroke: rgba(255, 255, 255, .08); }
+.rg-svg circle { fill: none; stroke-width: 5.2; }
+.rg-bg { stroke: rgba(255, 255, 255, .13); }
 .rg-fg { stroke: var(--rc, var(--c, rgb(var(--ambient)))); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s ease, stroke .3s; }
-.rg-val { position: relative; font-size: clamp(9px, 25cqmin, 22px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.rg-val small { margin-left: 1px; font-size: .6em; font-weight: 500; color: var(--muted); }
-.rg-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9.5px, 4.8cqh, 12px); color: var(--text); }
-.rg-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9px, 4.2cqh, 11px); color: var(--muted); }
-@container (max-height: 118px) { .rg-sub { display: none; } }
+.rg-icon { position: relative; width: 46%; height: 46%; display: grid; place-items: center; color: var(--text); font-size: clamp(8px, 8cqh, 17px); font-weight: 700; }
+.rg-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rg-value { font-size: clamp(11px, 9.5cqh, 19px); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rg-value small { margin-left: 1px; font-size: .6em; font-weight: 500; color: var(--muted); }
+.rg-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9px, 5.4cqh, 11px); color: var(--muted); }
+@container (max-height: 108px) { .rg-name { display: none; } }
