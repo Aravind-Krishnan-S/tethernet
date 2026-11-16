@@ -1,0 +1,129 @@
+/* Remote desktop viewer. Tokens come from app.css; the picture itself always sits on black. */
+
+.rv [hidden], .rv-stage [hidden] { display: none !important; }
+
+/* ---------- start screen ---------- */
+
+.rv-start {
+  width: min(480px, 100%); margin: 8vh auto 0; padding: 28px 24px 24px;
+  display: grid; gap: 16px; justify-items: stretch; text-align: left;
+}
+.rv-start-icon { width: 44px; height: 44px; border-radius: var(--r); background: var(--sunken); display: grid; place-items: center; color: var(--ink-2); }
+.rv-lede { color: var(--ink-2); font-size: 15px; margin-top: -8px; }
+.rv-start-opts { display: grid; gap: 14px; }
+.rv-start-opts .field label { display: block; }
+.rv-start .rv-seg { display: flex; flex-wrap: wrap; }
+.rv-start .rv-seg button { flex: 1 1 auto; min-height: 40px; }
+.rv-hint { color: var(--ink-3); font-size: 13px; margin-top: -6px; }
+.rv-start-btn { min-height: 46px; font-size: 15px; }
+.rv-notice { align-items: center; }
+
+/* ---------- stage ---------- */
+
+.rv-stage {
+  position: relative; overflow: hidden; background: #000; color: var(--ink);
+  height: calc(100dvh - 76px); min-height: 320px;
+  border-radius: var(--r-lg); border: 1px solid var(--line);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.rv-stage:fullscreen { height: 100%; border: 0; border-radius: 0; }
+.rv-stage:-webkit-full-screen { height: 100%; border: 0; border-radius: 0; }
+
+.rv-view {
+  position: absolute; inset: 0; transform-origin: 0 0; outline: none;
+  touch-action: none; -webkit-touch-callout: none; cursor: default;
+}
+/* Faint ring while the picture has the keyboard, so it's clear that typing goes to the other computer. */
+.rv-view:focus-visible, .rv-view:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--focus), transparent 55%); }
+.rv-canvas { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; touch-action: none; }
+
+.rv-kbd { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; pointer-events: none; }
+
+/* ---------- toolbar ---------- */
+
+.rv-toolbar {
+  position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px;
+  display: flex; align-items: center; gap: 8px; padding: 6px; overflow-x: auto; scrollbar-width: none;
+  background: color-mix(in srgb, var(--panel), transparent 6%); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+}
+.rv-toolbar::-webkit-scrollbar { display: none; }
+.rv-toolbar > * { flex: none; }
+.rv-hide .rv-toolbar { opacity: 0; transform: translateY(-120%); pointer-events: none; }
+
+.rv-btn { min-height: 44px; min-width: 44px; }
+.rv-toolbar .rv-seg button { min-height: 38px; min-width: 44px; }
+.rv-toolbar .rv-select { width: auto; min-height: 44px; font-size: 14px; max-width: 220px; }
+.rv-switch { min-height: 44px; padding: 0 6px; }
+.rv-toolbar .btn[aria-pressed="true"] { background: var(--select); border-color: var(--focus); }
+
+.rv-handle {
+  position: absolute; z-index: 2; top: 4px; left: 50%; translate: -50% 0;
+  width: 64px; height: 44px; display: grid; place-items: center;
+  border: 0; background: transparent; color: #fff; opacity: 0; pointer-events: none; transition: opacity 180ms;
+}
+.rv-handle .icon { width: 22px; height: 22px; padding: 2px; border-radius: 12px; background: rgba(0, 0, 0, 0.45); }
+.rv-hide .rv-handle { opacity: 0.55; pointer-events: auto; }
+.rv-handle:hover, .rv-handle:focus-visible { opacity: 1; }
+
+/* ---------- key tray ---------- */
+
+.rv-tray {
+  position: absolute; z-index: 3; top: 68px; left: 8px; right: 8px; display: grid; gap: 6px; padding: 8px;
+  background: color-mix(in srgb, var(--panel), transparent 6%); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.rv-tray-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-key { min-height: 44px; min-width: 44px; }
+.rv-key[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+
+/* ---------- overlays ---------- */
+
+.rv-readout {
+  position: absolute; z-index: 2; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5); color: rgba(255, 255, 255, 0.85); font: 12px/1.6 var(--mono); pointer-events: none;
+}
+.rv-readout:empty { display: none; }
+.rv-stats {
+  position: absolute; z-index: 2; right: 8px; bottom: 8px; margin: 0; padding: 10px 12px; border-radius: var(--r);
+  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 12px; display: grid; grid-template-columns: auto auto; gap: 2px 14px;
+  pointer-events: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.rv-stats dt { color: rgba(255, 255, 255, 0.65); }
+.rv-stats dd { margin: 0; text-align: right; font-family: var(--mono); }
+.rv-status {
+  position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; padding: 10px 16px; border-radius: var(--r);
+  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; pointer-events: none;
+}
+.rv-status:empty { display: none; }
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 700px) {
+  .rv-toolbar .rv-lbl { display: none; }
+  .rv-toolbar .rv-select { max-width: 150px; }
+  .rv-start { margin-top: 2vh; padding: 22px 18px 18px; }
+}
+
+/* Phone and tablet layout: the stage fills the screen under the Tethernet top bar, and the tab bar steps aside. */
+@media (max-width: 860px) {
+  body.rv-live .tabbar { display: none; }
+  .rv-stage.live {
+    position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; height: auto; min-height: 0;
+    top: calc(56px + env(safe-area-inset-top)); border: 0; border-radius: 0;
+  }
+  .rv-stage.live .rv-toolbar { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+}
+
+/* Phone held sideways: nothing is worth the space except the picture, so cover the whole screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rv-stage.live { position: fixed; z-index: 40; inset: 0; height: auto; border: 0; border-radius: 0; }
+  body.rv-live .tabbar, body.rv-live .topbar { display: none; }
+  .rv-toolbar { top: max(6px, env(safe-area-inset-top)); }
+  .rv-tray { top: calc(max(6px, env(safe-area-inset-top)) + 62px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-toolbar, .rv-handle { transition: none; }
+}

@@ -38,6 +38,8 @@ namespace TetherDesk
             while ((line = input.ReadLine()) != null)
             {
                 var copy = line;
+                // Remote-desktop input must keep its order (button down before up), so it runs here, in arrival order.
+                if (copy.IndexOf("\"method\":\"input.", StringComparison.Ordinal) >= 0) { Handle(copy); continue; }
                 // Each request on the pool: a slow media call must not hold up a volume change.
                 ThreadPool.QueueUserWorkItem(delegate { Handle(copy); });
             }
@@ -112,6 +114,14 @@ namespace TetherDesk
                 case "listen.read": return Listen.Read(a.Str("id"));
                 case "listen.stop": Listen.Stop(a.Str("id")); return true;
                 case "battery.list": return Batteries.List();
+                case "input.monitors": return RemoteInput.Monitors();
+                case "input.move": return RemoteInput.Move(a.Int("m") ?? 0, a.Dbl("x"), a.Dbl("y"));
+                case "input.rel": return RemoteInput.Rel(a.Int("dx") ?? 0, a.Int("dy") ?? 0);
+                case "input.button": return RemoteInput.Button(a.Int("b") ?? 0, a.Bool("down") ?? false);
+                case "input.wheel": return RemoteInput.Wheel(a.Int("dy") ?? 0, a.Int("dx") ?? 0);
+                case "input.key": return RemoteInput.Key(a.Int("scan") ?? 0, a.Bool("ext") ?? false, a.Int("vk") ?? 0, a.Bool("down") ?? false);
+                case "input.text": return RemoteInput.Text(a.Str("s") ?? "");
+                case "input.releaseAll": return RemoteInput.ReleaseAll();
             }
             throw new ArgumentException("unknown helper method: " + method);
         }
@@ -129,6 +139,12 @@ namespace TetherDesk
             if (v == null) return null;
             if (v is string) { long n; return long.TryParse((string)v, out n) ? (long?)n : null; }
             try { return Convert.ToInt64(v, System.Globalization.CultureInfo.InvariantCulture); } catch { return null; }
+        }
+        public double? Dbl(string k)
+        {
+            var v = Get(k);
+            if (v == null) return null;
+            try { return Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); } catch { return null; }
         }
         public int? Int(string k) { var v = Long(k); return v == null ? null : (int?)Math.Max(int.MinValue, Math.Min(int.MaxValue, v.Value)); }
         public bool? Bool(string k)
@@ -1007,6 +1023,188 @@ namespace TetherDesk
         [StructLayout(LayoutKind.Explicit)] struct InputUnion { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
         [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
+    }
+
+    // ------------------------------------------------------------------ remote desktop input (docs/REMOTE.md)
+    // Mouse and keyboard injection for the remote viewer. Keys go in as hardware scan codes, pointer moves as absolute
+    // positions on the virtual desktop. Everything held down is tracked so ReleaseAll can let go of it.
+    internal static class RemoteInput
+    {
+        const uint MOVE = 0x0001, LDOWN = 0x0002, LUP = 0x0004, RDOWN = 0x0008, RUP = 0x0010, MDOWN = 0x0020, MUP = 0x0040;
+        const uint WHEEL = 0x0800, HWHEEL = 0x1000, VIRTUALDESK = 0x4000, ABSOLUTE = 0x8000;
+        const uint KEYUP = 2, SCANCODE = 8, UNICODE = 4, EXTENDED = 1;
+        static readonly object Gate = new object();
+        static readonly HashSet<int> HeldKeys = new HashSet<int>();     // scan | ext << 16, or vk | 1 << 24
+        static readonly HashSet<int> HeldButtons = new HashSet<int>();
+        static List<Dictionary<string, object>> _mons = new List<Dictionary<string, object>>();
+        static int[] _virt = new int[4];
+        static int _monsAt;
+
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int left, top, right, bottom; }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct MONITORINFOEX { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice; }
+        delegate bool MonitorEnumProc(IntPtr hMon, IntPtr hdc, ref RECT rc, IntPtr data);
+        [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc proc, IntPtr data);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfoW(IntPtr hMon, ref MONITORINFOEX mi);
+        [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+        [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(int count, INPUT[] inputs, int size);
+        [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public InputUnion u; }
+        [StructLayout(LayoutKind.Explicit)] struct InputUnion { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+        [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+        [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
+
+        static void Send(List<INPUT> inputs)
+        {
+            if (inputs.Count > 0) SendInput(inputs.Count, inputs.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        static INPUT Mouse(uint flags, int dx, int dy, int data)
+        {
+            var i = new INPUT { type = 0 };
+            i.u.mi = new MOUSEINPUT { dx = dx, dy = dy, mouseData = unchecked((uint)data), dwFlags = flags };
+            return i;
+        }
+
+        static INPUT Kbd(ushort vk, ushort scan, uint flags)
+        {
+            var i = new INPUT { type = 1 };
+            i.u.ki = new KEYBDINPUT { wVk = vk, wScan = scan, dwFlags = flags };
+            return i;
+        }
+
+        // Physical pixels whatever the helper process's DPI awareness is: ask Windows for per-monitor awareness on this thread.
+        static void Refresh()
+        {
+            IntPtr old = IntPtr.Zero;
+            var changed = false;
+            try { old = SetThreadDpiAwarenessContext(new IntPtr(-4)); changed = old != IntPtr.Zero; } catch { }
+            try
+            {
+                var list = new List<Dictionary<string, object>>();
+                EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr h, IntPtr hdc, ref RECT rc, IntPtr d)
+                {
+                    var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf(typeof(MONITORINFOEX)) };
+                    if (GetMonitorInfoW(h, ref mi))
+                        list.Add(new Dictionary<string, object> {
+                            { "name", mi.szDevice }, { "x", mi.rcMonitor.left }, { "y", mi.rcMonitor.top },
+                            { "w", mi.rcMonitor.right - mi.rcMonitor.left }, { "h", mi.rcMonitor.bottom - mi.rcMonitor.top }, { "primary", (mi.dwFlags & 1) != 0 } });
+                    return true;
+                }, IntPtr.Zero);
+                for (var k = 0; k < list.Count; k++) list[k]["index"] = k;
+                lock (Gate)
+                {
+                    _mons = list;
+                    _virt = new[] { GetSystemMetrics(76), GetSystemMetrics(77), Math.Max(1, GetSystemMetrics(78)), Math.Max(1, GetSystemMetrics(79)) };
+                    _monsAt = Environment.TickCount;
+                }
+            }
+            finally { if (changed) { try { SetThreadDpiAwarenessContext(old); } catch { } } }
+        }
+
+        static void EnsureFresh()
+        {
+            if (_mons.Count == 0 || unchecked(Environment.TickCount - _monsAt) > 3000) Refresh();
+        }
+
+        public static object Monitors()
+        {
+            Refresh();
+            lock (Gate)
+                return new Dictionary<string, object> {
+                    { "monitors", _mons.Cast<object>().ToList() },
+                    { "virtual", new Dictionary<string, object> { { "x", _virt[0] }, { "y", _virt[1] }, { "w", _virt[2] }, { "h", _virt[3] } } } };
+        }
+
+        static double Clamp01(double? v) { return v == null || double.IsNaN(v.Value) ? 0 : Math.Max(0, Math.Min(1, v.Value)); }
+
+        // x, y are 0..1 of monitor m; the position becomes the 0..65535 range of the whole virtual desktop.
+        public static object Move(int m, double? x, double? y)
+        {
+            EnsureFresh();
+            int mx, my, mw, mh, vx, vy, vw, vh;
+            lock (Gate)
+            {
+                if (_mons.Count == 0) return false;
+                var mon = _mons[m >= 0 && m < _mons.Count ? m : 0];
+                mx = (int)mon["x"]; my = (int)mon["y"]; mw = (int)mon["w"]; mh = (int)mon["h"];
+                vx = _virt[0]; vy = _virt[1]; vw = _virt[2]; vh = _virt[3];
+            }
+            var px = mx + Clamp01(x) * Math.Max(0, mw - 1);
+            var py = my + Clamp01(y) * Math.Max(0, mh - 1);
+            var ax = (int)Math.Round((px - vx) * 65535d / Math.Max(1, vw - 1));
+            var ay = (int)Math.Round((py - vy) * 65535d / Math.Max(1, vh - 1));
+            ax = Math.Max(0, Math.Min(65535, ax)); ay = Math.Max(0, Math.Min(65535, ay));
+            Send(new List<INPUT> { Mouse(MOVE | ABSOLUTE | VIRTUALDESK, ax, ay, 0) });
+            return true;
+        }
+
+        public static object Rel(int dx, int dy)
+        {
+            Send(new List<INPUT> { Mouse(MOVE, Math.Max(-5000, Math.Min(5000, dx)), Math.Max(-5000, Math.Min(5000, dy)), 0) });
+            return true;
+        }
+
+        public static object Button(int b, bool down)
+        {
+            if (b < 0 || b > 2) return false;
+            var flag = b == 0 ? (down ? LDOWN : LUP) : b == 1 ? (down ? MDOWN : MUP) : (down ? RDOWN : RUP);
+            lock (Gate) { if (down) HeldButtons.Add(b); else HeldButtons.Remove(b); }
+            Send(new List<INPUT> { Mouse(flag, 0, 0, 0) });
+            return true;
+        }
+
+        public static object Wheel(int dy, int dx)
+        {
+            var l = new List<INPUT>();
+            if (dy != 0) l.Add(Mouse(WHEEL, 0, 0, Math.Max(-12000, Math.Min(12000, dy))));
+            if (dx != 0) l.Add(Mouse(HWHEEL, 0, 0, Math.Max(-12000, Math.Min(12000, dx))));
+            Send(l);
+            return true;
+        }
+
+        // scan + ext: a hardware scan code (ext = the E0 prefix). vk > 0 is used instead for keys with no plain scan code (Pause).
+        public static object Key(int scan, bool ext, int vk, bool down)
+        {
+            if (vk <= 0 && (scan <= 0 || scan > 0xFF)) return false;
+            if (vk > 0xFF) return false;
+            var id = vk > 0 ? (vk | (1 << 24)) : (scan | (ext ? 1 << 16 : 0));
+            lock (Gate) { if (down) HeldKeys.Add(id); else HeldKeys.Remove(id); }
+            Send(new List<INPUT> { KeyEvent(id, down) });
+            return true;
+        }
+
+        static INPUT KeyEvent(int id, bool down)
+        {
+            var up = down ? 0u : KEYUP;
+            if ((id & (1 << 24)) != 0) return Kbd((ushort)(id & 0xFF), 0, up);
+            return Kbd(0, (ushort)(id & 0xFF), SCANCODE | up | ((id & (1 << 16)) != 0 ? EXTENDED : 0u));
+        }
+
+        public static object Text(string s)
+        {
+            var l = new List<INPUT>();
+            foreach (var ch in s)
+            {
+                if (l.Count >= 800) break;
+                if (ch == '\r') continue;
+                if (ch == '\n') { l.Add(Kbd(0x0D, 0, 0)); l.Add(Kbd(0x0D, 0, KEYUP)); continue; }
+                l.Add(Kbd(0, ch, UNICODE)); l.Add(Kbd(0, ch, UNICODE | KEYUP));
+            }
+            Send(l);
+            return true;
+        }
+
+        public static object ReleaseAll()
+        {
+            int[] keys, buttons;
+            lock (Gate) { keys = HeldKeys.ToArray(); buttons = HeldButtons.ToArray(); HeldKeys.Clear(); HeldButtons.Clear(); }
+            var l = new List<INPUT>();
+            foreach (var k in keys) l.Add(KeyEvent(k, false));
+            foreach (var b in buttons) l.Add(Mouse(b == 0 ? LUP : b == 1 ? MUP : RUP, 0, 0, 0));
+            Send(l);
+            return keys.Length + buttons.Length;
+        }
     }
 
     // ------------------------------------------------------------------ privacy (PrivacyMonitor.cs)

@@ -84,6 +84,12 @@ can use.
 RAM and GPUs of the devices you pick (using llama.cpp), and every app sees it as one model, `grid:<name>`, on the same
 `/v1` address.
 
+**🖱️ Remote desktop**: see and control the PC's screen from your phone or any browser, as a smooth hardware-encoded video
+stream (about 60 fps; typically 30–80 ms behind on your own network or a direct Tailscale path, never zero, but it never queues
+up old frames). Mouse, touch (direct or trackpad style), keyboard, a phone keyboard and a key tray. Needs
+[ffmpeg](https://ffmpeg.org) on the PC (`winget install Gyan.FFmpeg`) and a secure page (the Tethernet app, or `localhost`).
+Turn it off, or make it view-only, with `POST /api/remote/settings`; every session is in the audit log.
+
 **🖥️ Desk panel**: turn any phone or tablet into a full-screen desk dashboard and touch control deck for your
 computer: 115 widgets (clocks, weather, system stats, media, AI quotas and sessions, GitHub, Home Assistant, OBS, Docker
 and more), Stream Deck-style keys, an audio mixer, mic and output switching, brightness, power plans, macros and

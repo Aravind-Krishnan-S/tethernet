@@ -19,6 +19,7 @@ import * as friends from './friends.js';
 import * as power from './power.js';
 import * as tiles from './tiles.js';
 import * as grid from './grid.js';
+import * as remote from './remote/index.js';
 import * as desk from './desk/index.js';
 import * as spotify from './desk/integrations/spotify.js';
 import QRCode from 'qrcode';
@@ -138,6 +139,8 @@ const routes = {
     audit('session', body.all ? 'signed out other devices' : 'signed out a device', null, auth.clientIp(req));
     return { ok: true, revoked: n };
   },
+  'GET /api/remote/info': async () => remote.info(),
+  'POST /api/remote/settings': async (req, res, b) => { const r = remote.saveSettings(b || {}); audit('session', 'remote desktop settings changed', JSON.stringify(r), auth.clientIp(req)); return r; },
   'GET /api/security/settings': async () => ({ ipGeo: !!getSetting('ipGeo', false) }),
   'POST /api/security/settings': async (req, res, body) => {
     if (typeof body.ipGeo === 'boolean') { setSetting('ipGeo', body.ipGeo); audit('session', body.ipGeo ? 'turned on IP-based locations' : 'turned off IP-based locations', null, auth.clientIp(req)); }
@@ -472,6 +475,8 @@ function onUpgrade(req, socket, head) {
       ws.on('close', () => metrics.off('tick', onTick));
     } else if (url.pathname === '/ws/term') {
       term.attach(url.searchParams.get('id'), ws);
+    } else if (url.pathname === '/ws/remote') {
+      remote.attach(ws, url, auth.clientIp(req)).catch((e) => { console.error('remote desktop:', e); try { ws.close(); } catch { /* gone */ } });
     } else ws.close(4404, 'Unknown socket');
   });
 }
@@ -531,6 +536,6 @@ setInterval(refreshLocations, 15 * 60_000);
 
 if (!auth.hasPasscode()) console.log(`\nFirst run: open http://localhost:${PORT} on this laptop to set a passcode.\n`);
 
-function shutdown(code = 0) { stopSampler(); grid.shutdown(); desk.stop(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
+function shutdown(code = 0) { remote.closeAll(); stopSampler(); grid.shutdown(); desk.stop(); stopLocalWorker(); term.killAll(); process.exit(typeof code === 'number' ? code : 0); }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));

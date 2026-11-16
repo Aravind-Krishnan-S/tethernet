@@ -14,6 +14,7 @@ import * as aiView from './views/ai.js';
 import * as securityView from './views/security.js';
 import * as setupView from './views/setup.js';
 import * as friendsView from './views/friends.js';
+import * as remoteView from './views/remote.js';
 
 const VIEWS = {
   live: { title: 'Live', icon: 'activity', mod: liveView },
@@ -21,6 +22,7 @@ const VIEWS = {
   hub: { title: 'Hub', icon: 'workflow', mod: hubView },
   ai: { title: 'AI', icon: 'bot', mod: aiView },
   terminal: { title: 'Terminal', icon: 'square-terminal', mod: terminalView },
+  remote: { title: 'Remote', icon: 'monitor', mod: remoteView },
   apps: { title: 'Apps', icon: 'layout-grid', mod: appsView },
   history: { title: 'History', icon: 'chart-spline', mod: historyView },
   devices: { title: 'Devices', icon: 'map-pin', mod: devicesView },
@@ -31,8 +33,8 @@ const VIEWS = {
 };
 // The phone's tab bar has room for five; the rest live under More.
 const TABS = ['live', 'apps', 'hub', 'ai', 'more'];
-const MORE = ['files', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
-const SIDEBAR = ['live', 'files', 'hub', 'ai', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
+const MORE = ['files', 'remote', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
+const SIDEBAR = ['live', 'files', 'hub', 'ai', 'remote', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
 
 const root = document.getElementById('app');
 let current = null; // { name, cleanup }

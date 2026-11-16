@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "public/js/main.js": {
-    "mtime": 1794816297.5954251,
-    "seen": 1794816401.6777482,
-    "ast_hash": "1809c8a4e8a8d7b5f477378d1051c220",
+    "mtime": 1794844778.8132112,
+    "seen": 1794845174.8524013,
+    "ast_hash": "a36af2e3db4a47a9e985dc46022d4c0e",
     "semantic_hash": ""
   },
   "public/js/state.js": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794842726.5732162,
-    "seen": 1794843054.815169,
-    "ast_hash": "41ac84c1bf3dbff9d16d06031ca828f2",
+    "mtime": 1794844770.844213,
+    "seen": 1794845174.8524013,
+    "ast_hash": "dd4ad9888b2d12f838a337c1ed805349",
     "semantic_hash": ""
   },
   "server/localworker.js": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794844280.6815386,
-    "seen": 1794844289.8327074,
-    "ast_hash": "f6184485d2d9129f003a41f26540e889",
+    "mtime": 1794845164.0231137,
+    "seen": 1794845174.8524013,
+    "ast_hash": "39df65f541200e67b33c25328e8c30d2",
     "semantic_hash": ""
   },
   "public/index.html": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794844066.97489,
-    "seen": 1794844289.8327074,
-    "ast_hash": "dfbd2e07581f2aabb290d3d1ff9febac",
+    "mtime": 1794844831.2389412,
+    "seen": 1794845174.8524013,
+    "ast_hash": "337bfddff5342e89c681c1178524332e",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/basic.js": {
-    "mtime": 1794842273.434616,
-    "seen": 1794842365.932177,
-    "ast_hash": "2006bb684139bc9565f1b8f682297071",
+    "mtime": 1794844865.364216,
+    "seen": 1794845174.8524013,
+    "ast_hash": "71256f7b8172eaaf2f90836041d3c544",
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/controls.js": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/helper.cs": {
-    "mtime": 1794839511.4901195,
-    "seen": 1794839746.533187,
-    "ast_hash": "7984de8a36e2b47fb028b451acdffd0f",
+    "mtime": 1794844647.7364829,
+    "seen": 1794845174.8524013,
+    "ast_hash": "c9e6c01e9a8fdea9ba8105b4c5c401ed",
     "semantic_hash": ""
   },
   "server/desk/native/portable.js": {
@@ -1320,9 +1320,9 @@
     "semantic_hash": ""
   },
   "server/desk/pc.js": {
-    "mtime": 1794844050.2872767,
-    "seen": 1794844289.8327074,
-    "ast_hash": "fbdb89847b33545e2b7a89ae3df9198f",
+    "mtime": 1794844889.6133523,
+    "seen": 1794845174.8524013,
+    "ast_hash": "094758acc13e41ec20e55bad136b4a40",
     "semantic_hash": ""
   },
   "server/desk/ping.js": {
@@ -1458,9 +1458,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/rings.js": {
-    "mtime": 1794842273.0937097,
-    "seen": 1794842365.932177,
-    "ast_hash": "a80e419874e22b8d72b6ad45ff1a82ce",
+    "mtime": 1794844865.364216,
+    "seen": 1794845174.8524013,
+    "ast_hash": "ecc7efafe6b790fd58347fc4e87d9bf2",
     "semantic_hash": ""
   },
   "test/gpu.test.mjs": {
@@ -1473,6 +1473,60 @@
     "mtime": 1794844066.6356757,
     "seen": 1794844289.8327074,
     "ast_hash": "4bac0eced8eb1dab6a70f337de3bddc3",
+    "semantic_hash": ""
+  },
+  "public/js/views/remote.js": {
+    "mtime": 1794844826.6478546,
+    "seen": 1794845174.8524013,
+    "ast_hash": "72837c0df8b686bbfa84509de9953526",
+    "semantic_hash": ""
+  },
+  "server/remote/au.js": {
+    "mtime": 1794844734.5056322,
+    "seen": 1794845174.8524013,
+    "ast_hash": "e530966e14ddc843ac0a8dfa8f3d43d0",
+    "semantic_hash": ""
+  },
+  "server/remote/capture.js": {
+    "mtime": 1794844734.5405438,
+    "seen": 1794845174.8524013,
+    "ast_hash": "f4ef964aab588323e5071bb46cc64c14",
+    "semantic_hash": ""
+  },
+  "server/remote/index.js": {
+    "mtime": 1794844880.4187937,
+    "seen": 1794845174.8524013,
+    "ast_hash": "a60ecf5e1f29b2afc1cdedff34b51a11",
+    "semantic_hash": ""
+  },
+  "server/remote/input.js": {
+    "mtime": 1794844764.0420737,
+    "seen": 1794845174.8524013,
+    "ast_hash": "c23de9ea3b210a7f80b5e8de94d86902",
+    "semantic_hash": ""
+  },
+  "test/remote-browser.mjs": {
+    "mtime": 1794844978.132754,
+    "seen": 1794845174.8524013,
+    "ast_hash": "44c86bb9ba6de413fc534bf5f1012979",
+    "semantic_hash": ""
+  },
+  "test/remote-input.test.mjs": {
+    "mtime": 1794844752.5817215,
+    "seen": 1794845174.8524013,
+    "ast_hash": "d377da038d73a17a4d0731c0e18e78cf",
+    "semantic_hash": ""
+  },
+  "test/remote.test.mjs": {
+    "mtime": 1794844811.203027,
+    "seen": 1794845174.8524013,
+    "ast_hash": "9f0207a4830269f799fc0c4e96757d98",
+    "semantic_hash": ""
+  },
+  "docs/REMOTE.md": {
+    "mtime": 1794844501.5760415,
+    "seen": 1794845174.8524013,
+    "ast_hash": "5d976cf772e722d5fa2f2c26ca19f7ae",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {
