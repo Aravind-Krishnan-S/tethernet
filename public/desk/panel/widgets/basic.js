@@ -332,7 +332,12 @@ W.meters = {
           const gm = gpuMem(g);
           if (gm) items.push(ring(`gpu:${g.name}`, gpus.length > 1 ? shortGpu(g.name) : gm.label === 'VRAM' ? 'VRAM' : 'GPU mem', 'gpu', gm.used, gm.total, cssVar('--gpu')));
         }
-        for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.name === '/' ? 'disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
+        // a laptop shows its battery ring instead of the drives; a desktop (no battery) still shows the drives
+        const bat = pc.battery;
+        if (bat) {
+          const low = bat.percent < 10 ? '#ef4444' : bat.percent < 20 ? '#f59e0b' : '#34d399';
+          items.push({ key: 'battery', label: bat.charging ? 'Charging' : 'Battery', icon: bat.charging ? 'charging' : 'battery', pct: bat.percent, text: bat.percent, unit: '%', detail: bat.charging ? 'Plugged in' : 'On battery', color: bat.charging ? '#34d399' : low });
+        } else for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.name === '/' ? 'disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
         sync(items);
       },
     };

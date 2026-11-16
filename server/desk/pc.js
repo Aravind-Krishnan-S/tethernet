@@ -48,6 +48,7 @@ export function snapshot() {
     .sort((a, b) => (a[0].integrated - b[0].integrated) || ((b[0].vramTotal ?? 0) - (a[0].vramTotal ?? 0)) || (a[1] - b[1])).map(([g]) => g);
   return {
     cpu: r1(l.cpu),
+    battery: l.battery ? { percent: Math.round(l.battery.percent), charging: [2, 6, 7, 8, 9].includes(l.battery.status) } : null, // laptops only; status 2 = on mains, 6-9 = charging
     cpuTemp: l.temps?.cpu ?? null, // from the ASUS helper (server/power.js helperTemps); null without it
     cpuName: os.cpus()[0]?.model.trim() || '',
     ramUsedGb: r1(l.mem.used / GB),
