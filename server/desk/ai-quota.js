@@ -102,7 +102,23 @@ function loadClaudeCache() {
   if (c && c.id === 'claude' && Array.isArray(c.limits) && c.limits.length && c.updatedAt && Date.now() - c.updatedAt <= CLAUDE_CACHE_MAX_MS) claude ??= { ...c, error: null };
 }
 
-async function refreshClaude() {
+let lastAskedClaude = 0;
+/**
+ * Claude Code refreshes its own sign-in token whenever it runs, but on a PC where it is only used through an app the
+ * credentials file can sit expired for days. Running `claude auth status` makes Claude Code refresh it itself (this hub
+ * never handles the refresh token). At most once every ten minutes. True when the file was updated.
+ */
+async function askClaudeToRefresh(file) {
+  if (Date.now() - lastAskedClaude < 600_000) return false;
+  lastAskedClaude = Date.now();
+  const exe = findTool('claude') || [path.join(home(), '.local', 'bin', isWin ? 'claude.exe' : 'claude')].find((p) => fs.existsSync(p));
+  if (!exe) return false;
+  const before = (() => { try { return fs.statSync(file).mtimeMs; } catch { return 0; } })();
+  try { await run(exe, ['auth', 'status'], { timeout: 45_000 }); } catch { return false; }
+  try { return fs.statSync(file).mtimeMs > before; } catch { return false; }
+}
+
+async function refreshClaude(retried = false) {
   const file = path.join(home(), '.claude', '.credentials.json');
   let json = null;
   try { json = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') return false; }
@@ -113,7 +129,11 @@ async function refreshClaude() {
     plan = planLabel(o.subscriptionType, o.rateLimitTier);
     const token = o.accessToken;
     if (!token) { claude = keepClaude(plan, 'Not signed in to Claude Code'); return false; }
-    if (typeof o.expiresAt === 'number' && o.expiresAt > 0 && o.expiresAt < Date.now()) { claude = keepClaude(plan, 'Token expired; it will refresh when Claude Code runs'); return false; }
+    if (typeof o.expiresAt === 'number' && o.expiresAt > 0 && o.expiresAt < Date.now()) {
+      if (!retried && await askClaudeToRefresh(file)) return refreshClaude(true);
+      claude = keepClaude(plan, 'Claude sign-in expired; open Claude Code once (or run "claude auth login") and it will update here');
+      return false;
+    }
     // Only this one usage endpoint, and the token is never refreshed here (Claude Code refreshes its own).
     const res = await fetch('https://api.anthropic.com/api/oauth/usage', {
       headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20', 'User-Agent': 'Tethernet' }, signal: AbortSignal.timeout(15000),

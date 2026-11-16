@@ -133,14 +133,37 @@ W.media = {
         emit('tick');
       } catch (_) {}
     }));
-    q('.bar').addEventListener('click', async (e) => {
-      if (!media || !media.durMs || !media.canSeek) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      const ms = Math.round(((e.clientX - r.left) / r.width) * media.durMs);
+    // The progress bar: tap to jump, or press and drag. The picture follows the finger and the player is told once, on release.
+    const bar = q('.bar');
+    let seeking = null; // { id, ms } while a finger or mouse is down on the bar
+    const seekMs = (e) => {
+      const r = bar.getBoundingClientRect();
+      return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * media.durMs);
+    };
+    const paintSeek = (ms) => { q('.fill').style.width = (ms / media.durMs) * 100 + '%'; q('.m-pos').textContent = fmtTime(ms); };
+    bar.addEventListener('pointerdown', (e) => {
+      if (!media || !media.durMs) return;
+      if (!media.canSeek) { toast(`${media.app || 'This player'} doesn’t allow seeking from here`); return; }
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      seeking = { id: e.pointerId, ms: seekMs(e) };
+      bar.classList.add('seeking');
+      paintSeek(seeking.ms);
+    });
+    bar.addEventListener('pointermove', (e) => { if (seeking && e.pointerId === seeking.id) { seeking.ms = seekMs(e); paintSeek(seeking.ms); } });
+    const endSeek = async (e, commit) => {
+      if (!seeking || e.pointerId !== seeking.id) return;
+      const ms = seeking.ms;
+      seeking = null;
+      bar.classList.remove('seeking');
+      if (!commit || !media) return;
       haptic();
       media.posMs = ms; media.at = performance.now();
       try { await api('/media/seek?ms=' + ms, 'POST'); } catch (_) {}
-    });
+    };
+    bar.addEventListener('pointerup', (e) => endSeek(e, true));
+    bar.addEventListener('pointercancel', (e) => endSeek(e, false));
+    bar.addEventListener('lostpointercapture', (e) => endSeek(e, false));
     const paintVol = (v) => { vol.style.setProperty('--p', v + '%'); q('.vol-val').textContent = v; };
     vol.addEventListener('input', () => {
       setVolDragging(true);
@@ -149,6 +172,9 @@ W.media = {
       volTimer = setTimeout(() => api('/volume?level=' + vol.value, 'POST').catch(() => {}), 120);
     });
     vol.addEventListener('change', () => setTimeout(() => setVolDragging(false), 600));
+    // Hold the page still from the first touch: a sideways drag on the slider must move the slider, not flip the page.
+    vol.addEventListener('pointerdown', () => setVolDragging(true));
+    ['pointerup', 'pointercancel'].forEach((ev) => vol.addEventListener(ev, () => setTimeout(() => setVolDragging(false), 600)));
     q('.mute').addEventListener('click', async () => {
       haptic();
       if ((!D.state?.audio || D.state.audio.canControl === false)) return;
@@ -158,7 +184,7 @@ W.media = {
     return {
       update(kind) {
         if (kind === 'fast') {
-          if (!media) return;
+          if (!media || seeking) return; // while dragging, the finger decides what the bar shows
           if (media.durMs > 0) {
             const pos = Math.min(media.durMs, media.posMs + (media.playing ? performance.now() - media.at : 0));
             q('.fill').style.width = (pos / media.durMs) * 100 + '%';
@@ -672,7 +698,8 @@ W.processes = {
     const canKill = o.allowKill !== false;
     let sort = currentProcessesSort();
     const sum = h('span', 'p-sum');
-    const seg = h('div', 'seg', h('button', sort === 'cpu' ? 'on' : null, 'CPU'), h('button', sort === 'mem' ? 'on' : null, 'RAM'));
+    const SORTS = ['cpu', 'mem', 'gpu'];
+    const seg = h('div', 'seg', h('button', sort === 'cpu' ? 'on' : null, 'CPU'), h('button', sort === 'mem' ? 'on' : null, 'RAM'), h('button', sort === 'gpu' ? 'on' : null, 'GPU'));
     const grid = h('div', 'p-grid', h('div', 'empty', t('w.procsWait')));
     box.style.setProperty('--c', '#f472b6');
     box.append(h('div', 'p-head', h('span', 's-label', 'Processes'), sum, seg), grid);
@@ -696,17 +723,19 @@ W.processes = {
       const rows = Math.max(1, Math.floor((box.clientHeight - 46) / 40));
       grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-      const list = [...data.groups].sort((a, b) => (sort === 'cpu' ? b.cpu - a.cpu || b.memMb - a.memMb : b.memMb - a.memMb)).slice(0, cols * rows);
-      const max = Math.max(0.1, ...list.map((g) => (sort === 'cpu' ? g.cpu : g.memMb)));
+      const val = (g) => (sort === 'gpu' ? g.gpu || 0 : sort === 'cpu' ? g.cpu : g.memMb);
+      const list = [...data.groups].sort((a, b) => val(b) - val(a) || (sort === 'gpu' ? (b.gpuMb || 0) - (a.gpuMb || 0) : 0) || b.memMb - a.memMb).slice(0, cols * rows);
+      const max = Math.max(0.1, ...list.map(val));
       const pc = D.state?.pc;
       const cpuPct = pc && pc.cpu != null ? Math.round(pc.cpu) : null;
       const ramPct = pc && pc.ramTotalGb ? Math.round((pc.ramUsedGb / pc.ramTotalGb) * 100) : null;
       const ramStr = ramPct != null && pc.ramUsedGb != null && pc.ramTotalGb != null
         ? `Total RAM ${ramPct}% (${Math.round(pc.ramUsedGb)}/${Math.round(pc.ramTotalGb)} GB) · `
         : (ramPct != null ? `Total RAM ${ramPct}% · ` : '');
+      const gpuTop = (D.state?.pc?.gpu?.util != null ? Math.round(D.state.pc.gpu.util) : null);
       const loadPart = sort === 'cpu'
         ? (cpuPct != null ? `Total CPU ${cpuPct}% · ` : '')
-        : ramStr;
+        : sort === 'gpu' ? (gpuTop != null ? `GPU ${gpuTop}% · ` : '') : ramStr;
       sum.textContent = box.clientWidth > 380 ? loadPart + t('w.procsSummary', { n: data.total, apps: data.groupCount ?? data.groups.length }) : loadPart + t('w.procsSummaryShort', { n: data.total });
       if (grid.querySelector('.empty')) grid.replaceChildren();
       const keep = new Set(list.map((g) => g.name));
@@ -717,21 +746,21 @@ W.processes = {
         e.querySelector('.p-t').textContent = g.title;
         e.querySelector('.p-count').textContent = g.count > 1 ? '×' + g.count : '';
         e.querySelector('.p-lock').textContent = g.locked ? '🔒' : '';
-        e.querySelector('.p-bar i').style.width = ((sort === 'cpu' ? g.cpu : g.memMb) / max) * 100 + '%';
-        e.querySelector('.p-nums b').textContent = sort === 'cpu' ? g.cpu.toFixed(1) + '%' : fmtMem(g.memMb);
-        e.querySelector('.p-nums small').textContent = sort === 'cpu' ? fmtMem(g.memMb) : g.cpu.toFixed(1) + '%';
+        e.querySelector('.p-bar i').style.width = (val(g) / max) * 100 + '%';
+        e.querySelector('.p-nums b').textContent = sort === 'gpu' ? (g.gpu || 0).toFixed(1) + '%' : sort === 'cpu' ? g.cpu.toFixed(1) + '%' : fmtMem(g.memMb);
+        e.querySelector('.p-nums small').textContent = sort === 'gpu' ? (g.gpuMb ? fmtMem(g.gpuMb) + ' VRAM' : 'no GPU use') : sort === 'cpu' ? fmtMem(g.memMb) : g.cpu.toFixed(1) + '%';
         grid.appendChild(e); // keeps the order
       }
     };
     const setSort = (s) => {
-      sort = s === 'mem' ? 'mem' : 'cpu';
-      [...seg.children].forEach((x, i) => x.classList.toggle('on', (i === 0 ? 'cpu' : 'mem') === sort));
+      sort = SORTS.includes(s) ? s : 'cpu';
+      [...seg.children].forEach((x, i) => x.classList.toggle('on', SORTS[i] === sort));
       render();
     };
     registerProcessesSorter(setSort);
     [...seg.children].forEach((b, i) => b.addEventListener('click', () => {
       haptic();
-      setSort(i === 0 ? 'cpu' : 'mem');
+      setSort(SORTS[i]);
     }));
     return { update: render };
   },

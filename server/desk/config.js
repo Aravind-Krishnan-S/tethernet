@@ -33,7 +33,7 @@ const CLASS_DEFAULTS = {
   ping: { host: DEFAULT_PING_HOST },
   night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
   display: {
-    language: 'auto', showSeconds: true, hour12: false, idleReturnSec: 90, vibrate: true, volumeKeys: true, orientation: 'landscape',
+    language: 'auto', showSeconds: true, hour12: true, idleReturnSec: 90, vibrate: true, volumeKeys: true, orientation: 'landscape',
     theme: 'default', accent: '#5598e7', artTint: true, autoBrightness: false, nightWhenDark: false, proximityWake: true, pixelShift: false,
     idleDimMin: 0, pin: false, homeScreen: false, keepAwake: true, followComputerLock: false, homePage: null, switchCountdownSec: 3,
     touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30,
@@ -223,6 +223,16 @@ let cached = null;
 export function get() {
   if (!cached) {
     const stored = getSetting('desk.config', null);
+    // Clocks now default to 12-hour. A config saved before that kept the old 24-hour default, so switch it once (the
+    // setting can still be changed back afterwards).
+    if (stored && !getSetting('desk.clock12', false)) {
+      setSetting('desk.clock12', true);
+      if (isObj(stored.display) && stored.display.hour12 !== true && stored.display.hour12 !== 'auto') {
+        stored.display.hour12 = true;
+        setSetting('desk.config', stored);
+        setSetting('desk.configVersion', getSetting('desk.configVersion', 1) + 1);
+      }
+    }
     cached = normalize(stored ?? parseJsonc(DEFAULT_TEXT));
   }
   return cached;

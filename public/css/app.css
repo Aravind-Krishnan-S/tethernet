@@ -814,3 +814,34 @@ details > summary { cursor: pointer; }
 .fan-hand { font-size: 13px; }
 .fan-hand summary { cursor: pointer; color: var(--link); }
 .fan-hand .codeblock { margin-top: 6px; }
+
+/* Now playing (Live page): cover, title, a draggable progress bar and the transport and volume controls. */
+.np { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px; }
+.np-top { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.np-art { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: 0 0 auto; background: var(--raised); }
+.np-art-none { display: grid; place-items: center; color: var(--ink-2); }
+.np-art-none svg { width: 26px; height: 26px; }
+.np-meta { min-width: 0; display: grid; gap: 2px; }
+.np-app { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.np-title { font-weight: 650; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-artist { color: var(--ink-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-bar { position: relative; height: 28px; display: flex; align-items: center; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.np-bar::before { content: ""; position: absolute; left: 0; right: 0; height: 5px; border-radius: 3px; background: var(--line); }
+.np-bar i { position: relative; display: block; height: 5px; border-radius: 3px; background: var(--ink); width: 0; }
+.np-bar i::after { content: ""; position: absolute; right: -7px; top: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); transition: transform .12s; }
+.np-bar.seeking i::after { transform: scale(1.4); }
+.np-bar.static { cursor: default; }
+.np-bar.static i::after { display: none; }
+.np-times { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-top: -4px; }
+.np-controls { display: flex; align-items: center; gap: 6px; }
+.np-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); flex: 0 0 auto; }
+.np-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.np-btn:hover { background: var(--raised); }
+.np-btn:active { transform: scale(.92); }
+.np-play { width: 52px; height: 52px; background: var(--ink); color: var(--page); }
+.np-play:hover { background: var(--ink); opacity: .9; }
+.np-voli { margin-left: auto; display: grid; place-items: center; color: var(--ink-2); }
+.np-voli svg { width: 20px; height: 20px; fill: currentColor; }
+.np-vol { flex: 0 1 180px; min-width: 90px; height: 28px; touch-action: none; accent-color: var(--ink); cursor: pointer; }
+.np-volval { width: 28px; text-align: right; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .np-vol { flex: 1 1 auto; } .np-voli { margin-left: 8px; } }

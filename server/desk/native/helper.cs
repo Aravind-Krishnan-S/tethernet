@@ -334,18 +334,22 @@ namespace TetherDesk
             try
             {
                 var stream = WinRT.Await(thumb, null, "OpenReadAsync", 3000);
+                // Some players (Apple Music, Spotify) report a stream Size of 0 although the picture can be read, so the size
+                // is only a limit, never a reason to skip: read up to 8 MB and see what comes.
                 var size = Convert.ToUInt64(WinRT.Get(stream, "Size"));
-                if (size == 0 || size > 8 * 1024 * 1024) { LocalArt(app, pos, now, 0); return; } // an empty thumbnail (Apple Music)
+                if (size > 8 * 1024 * 1024) return;
                 var mime = WinRT.Get(stream, "ContentType") as string;
                 byte[] bytes;
                 using (var net = WinRT.AsStream(stream))
                 using (var ms = new MemoryStream())
                 {
-                    net.CopyTo(ms);
+                    var buf = new byte[65536];
+                    int n;
+                    while (ms.Length < 8 * 1024 * 1024 && (n = net.Read(buf, 0, buf.Length)) > 0) ms.Write(buf, 0, n);
                     bytes = ms.ToArray();
                 }
                 try { ((IDisposable)stream).Dispose(); } catch { }
-                if (bytes.Length == 0) return;
+                if (bytes.Length == 0) { LocalArt(app, pos, now, 0); return; }
                 if (_art == null || !_art.SequenceEqual(bytes)) { _art = bytes; _artMime = string.IsNullOrEmpty(mime) ? "image/png" : mime; _artId++; }
             }
             catch { LocalArt(app, pos, now, 0); /* a thumbnail that is still settling: try again on the next read */ }

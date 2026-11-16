@@ -80,8 +80,8 @@ function groups() {
     for (const p of a.procs) {
       const key = String(a.exe || a.name).toLowerCase();
       let g = map.get(key);
-      if (!g) map.set(key, (g = { name: a.exe || a.name, title: a.name, count: 0, cpu: 0, mem: 0, procs: [] }));
-      g.count++; g.cpu += p.cpu; g.mem += p.mem; g.procs.push(p);
+      if (!g) map.set(key, (g = { name: a.exe || a.name, title: a.name, count: 0, cpu: 0, mem: 0, gpu: 0, gpuMem: 0, procs: [] }));
+      g.count++; g.cpu += p.cpu; g.mem += p.mem; g.gpu = Math.min(100, g.gpu + (p.gpu || 0)); g.gpuMem += p.gpuMem || 0; g.procs.push(p);
     }
   }
   return [...map.values()];
@@ -91,9 +91,16 @@ export function procs(top = 40) {
   const icons = iconIndex();
   const all = groups().map((g) => ({
     name: g.name, title: g.title || g.name, count: g.count, cpu: r1(g.cpu), memMb: Math.round(g.mem / 1048576),
+    gpu: r1(g.gpu), gpuMb: Math.round(g.gpuMem / 1048576),
     locked: isProtected(g.name) || g.procs.some((p) => p.pid === process.pid), hasIcon: !!icons?.get(g.name.toLowerCase()) || !!icons?.get(String(g.title).toLowerCase()),
   })).sort((a, b) => b.cpu - a.cpu || b.memMb - a.memMb);
-  return { total: all.reduce((s, g) => s + g.count, 0), groupCount: all.length, groups: all.slice(0, Math.min(200, Math.max(1, top))) };
+  // The list is cut by CPU, so a program that mostly uses the GPU (a training run, a game) could fall off it: the heaviest
+  // GPU users get a place first (at most a quarter of the list), the rest is filled by CPU. Never more than `top` entries.
+  const n = Math.min(200, Math.max(1, top));
+  const gpuHeavy = all.filter((g) => g.gpu > 0 || g.gpuMb > 0).sort((a, b) => b.gpu - a.gpu || b.gpuMb - a.gpuMb).slice(0, Math.max(1, Math.floor(n / 4)));
+  const keep = new Set(gpuHeavy.map((g) => g.name));
+  const groupsOut = gpuHeavy.concat(all.filter((g) => !keep.has(g.name)).slice(0, n - gpuHeavy.length)).sort((a, b) => b.cpu - a.cpu || b.memMb - a.memMb);
+  return { total: all.reduce((s, g) => s + g.count, 0), groupCount: all.length, groups: groupsOut };
 }
 
 export function detail(name) {
@@ -102,7 +109,7 @@ export function detail(name) {
   return {
     name, title: g?.title || name, locked,
     instances: (g?.procs || []).map((p) => ({
-      pid: p.pid, cpu: r1(p.cpu), memMb: Math.round(p.mem / 1048576), startedAt: null, session: null,
+      pid: p.pid, cpu: r1(p.cpu), memMb: Math.round(p.mem / 1048576), gpu: r1(p.gpu || 0), gpuMb: Math.round((p.gpuMem || 0) / 1048576), startedAt: null, session: null,
       window: p.title || null, args: null, locked: locked || p.pid === process.pid,
     })).sort((a, b) => b.cpu - a.cpu || b.memMb - a.memMb),
   };

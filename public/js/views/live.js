@@ -2,6 +2,7 @@ import { h, icon, clear, api, toast, busy, busyNow, bytes, rate, pct, duration, 
 import { live } from '../state.js';
 import { chart } from '../charts.js';
 import { appIcon, loadAppIcons } from '../appicons.js';
+import { nowPlaying } from './nowplaying.js';
 import { gpuColor, gpuShortName, gpuKind, engineLine, gpuMemory, sensorLine, memText } from '../gpu.js';
 
 const SORTS = [['cpu', 'CPU'], ['mem', 'Memory'], ['gpu', 'GPU']];
@@ -131,9 +132,10 @@ export function mount(main) {
   appsPanel.addEventListener('focusin', hold);
   appsPanel.addEventListener('keydown', hold);
 
+  const player = nowPlaying();
   const view = h('div', { class: 'view' },
     h('div', { class: 'view-head' }, h('div', null, title, sub, modes, powerBox), h('div', { class: 'actions' }, lockBtn)),
-    perfPanel, appsPanel,
+    player.el, perfPanel, appsPanel,
   );
   main.append(view);
   loadAppIcons().then(() => renderApps(true));
@@ -397,7 +399,7 @@ export function mount(main) {
   update(live.latest);
   if (!live.latest) setValue(rows.cpu.value, '–');
 
-  return () => { clearInterval(fanTimer); offs.forEach((f) => f()); charts.forEach((c) => c.destroy()); gpuRows.forEach((r) => r.chart.destroy()); };
+  return () => { player.stop(); clearInterval(fanTimer); offs.forEach((f) => f()); charts.forEach((c) => c.destroy()); gpuRows.forEach((r) => r.chart.destroy()); };
 }
 
 function perfRow(name, color) {

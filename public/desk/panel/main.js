@@ -796,6 +796,7 @@ export function handleNotify(d) {
 // ---------------------------------------------------------------- permission prompts (Claude Code hook → phone)
 export let approvals = [];
 export let approvalShown = null;
+let approvalHideTimer = 0;
 
 export async function loadApprovals() {
   if (PREVIEW) return; // permission prompts are answered on the phone, not in the preview
@@ -806,7 +807,17 @@ export async function loadApprovals() {
 export function renderApproval() {
   const a = approvals[0];
   const box = $('approval');
-  if (!a) { box.hidden = true; approvalShown = null; return; }
+  if (!a) {
+    approvalShown = null;
+    if (!box.hidden && !box.classList.contains('out')) { // fade out first, then really hide
+      box.classList.add('out');
+      clearTimeout(approvalHideTimer);
+      approvalHideTimer = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 260);
+    }
+    return;
+  }
+  clearTimeout(approvalHideTimer);
+  box.classList.remove('out');
   if (approvalShown !== a.id) {
     approvalShown = a.id;
     lastTouch = Date.now();
@@ -1018,7 +1029,7 @@ export function hasProcessesPage() {
 }
 
 export function gotoProcesses(sortTarget = 'cpu') {
-  procsSort = sortTarget === 'mem' ? 'mem' : 'cpu';
+  procsSort = sortTarget === 'mem' ? 'mem' : sortTarget === 'gpu' ? 'gpu' : 'cpu';
   let idx = resolvePage('procs');
   if (idx < 0) idx = resolvePage('processes');
   if (idx < 0) idx = pages.findIndex((p) => (p.widgets || []).some((w) => w.type === 'processes'));
@@ -1327,7 +1338,7 @@ pager.addEventListener('touchstart', (e) => {
   swipeTracking = false;
   if (e.touches.length !== 1 || pages.length < 2) return;
   // Dragging a slider, the volume bar, a list or the station carousel must never flip (or wrap) the page.
-  if (volDragging || e.target.closest?.('button, input, textarea, select, a, [contenteditable], .s-list, .vb, .radio-carousel-track')) return;
+  if (volDragging || e.target.closest?.('button, input, textarea, select, a, [contenteditable], .s-list, .vb, .bar, .radio-carousel-track')) return;
   swipeStartX = e.touches[0].clientX;
   swipeStartY = e.touches[0].clientY;
   swipeStartPage = curPage;
