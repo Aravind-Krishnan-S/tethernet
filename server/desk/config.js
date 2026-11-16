@@ -31,7 +31,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const CLASS_DEFAULTS = {
   weather: { city: 'Tallinn', lat: 59.437, lon: 24.745 },
   ping: { host: DEFAULT_PING_HOST },
-  night: { enabled: true, start: '00:30', end: '07:30', brightness: 0.02 },
+  night: { enabled: false, start: '00:30', end: '07:30', brightness: 0.02 }, // the black night clock is opt-in
   display: {
     language: 'auto', showSeconds: true, hour12: true, idleReturnSec: 90, vibrate: true, volumeKeys: true, orientation: 'landscape',
     theme: 'default', accent: '#5598e7', artTint: true, autoBrightness: false, nightWhenDark: false, proximityWake: true, pixelShift: false,
@@ -229,6 +229,16 @@ export function get() {
       setSetting('desk.clock12', true);
       if (isObj(stored.display) && stored.display.hour12 !== true && stored.display.hour12 !== 'auto') {
         stored.display.hour12 = true;
+        setSetting('desk.config', stored);
+        setSetting('desk.configVersion', getSetting('desk.configVersion', 1) + 1);
+      }
+    }
+    // The black night-clock screen used to be on by default (00:30 to 07:30). It is off now; a config saved before that is
+    // switched off once (it can be turned back on in Settings).
+    if (stored && !getSetting('desk.nightOff', false)) {
+      setSetting('desk.nightOff', true);
+      if (isObj(stored.night) && stored.night.enabled !== false) {
+        stored.night.enabled = false;
         setSetting('desk.config', stored);
         setSetting('desk.configVersion', getSetting('desk.configVersion', 1) + 1);
       }

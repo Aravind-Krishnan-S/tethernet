@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794848167.0570123,
-    "seen": 1794856857.508958,
-    "ast_hash": "bd2ee2ac849aca03bbc101078ffa5e28",
+    "mtime": 1794857645.853487,
+    "seen": 1794857816.5263667,
+    "ast_hash": "69da39fc0dd7c792f46de0118baa6c48",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/main.js": {
-    "mtime": 1794856505.9948156,
-    "seen": 1794856857.508958,
-    "ast_hash": "7a4d7b2d594a370d1286302a7822f0a3",
+    "mtime": 1794857507.681912,
+    "seen": 1794857816.5263667,
+    "ast_hash": "eb2041f8e037edcd088fcccd60b1f74e",
     "semantic_hash": ""
   },
   "public/desk/panel/registry.js": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/basic.js": {
-    "mtime": 1794856505.9948156,
-    "seen": 1794856857.508958,
-    "ast_hash": "9da2c1230a4c3ed9b1b4dce0d21ee5ed",
+    "mtime": 1794857507.6829047,
+    "seen": 1794857816.5263667,
+    "ast_hash": "7aada037284bae18a096c17f73cdf4a8",
     "semantic_hash": ""
   },
   "public/desk/panel/widgets/controls.js": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "server/desk/catalog/config.default.json": {
-    "mtime": 1794816090.713512,
-    "seen": 1794816401.6777482,
-    "ast_hash": "bc5104d7ccc351472780e126f1ce42c8",
+    "mtime": 1794857712.1771007,
+    "seen": 1794857816.5263667,
+    "ast_hash": "c2637c8b689c52299772dd5dcd0e702f",
     "semantic_hash": ""
   },
   "server/desk/catalog/templates.json": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "server/desk/catalog/widgets.json": {
-    "mtime": 1794840851.3194025,
-    "seen": 1794841138.6002688,
-    "ast_hash": "c69d94d0a7729ba1053a80c34efa34ab",
+    "mtime": 1794857575.343005,
+    "seen": 1794857816.5263667,
+    "ast_hash": "c24cb5b61f2bf3003d48f2c8ef80b6d0",
     "semantic_hash": ""
   },
   "server/desk/controls.js": {
@@ -1284,15 +1284,15 @@
     "semantic_hash": ""
   },
   "server/desk/config.js": {
-    "mtime": 1794856438.1061351,
-    "seen": 1794856857.508958,
-    "ast_hash": "6877a3989091814840db680a1bdb96d2",
+    "mtime": 1794857707.0910184,
+    "seen": 1794857816.5263667,
+    "ast_hash": "1213f7691f0f696e60465e2439eb655b",
     "semantic_hash": ""
   },
   "server/desk/core.js": {
-    "mtime": 1794848152.8243217,
-    "seen": 1794856857.508958,
-    "ast_hash": "b3fcbc2bf0d6dd8e50e2d25028c23a16",
+    "mtime": 1794857453.7372787,
+    "seen": 1794857816.5263667,
+    "ast_hash": "157862e2635d1d62a4f97868c37e5653",
     "semantic_hash": ""
   },
   "server/desk/integrations/obs.js": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/helper.cs": {
-    "mtime": 1794856318.9168148,
-    "seen": 1794856857.508958,
-    "ast_hash": "63cb30bbff7073cc4e5e6492f4ce0615",
+    "mtime": 1794857624.375158,
+    "seen": 1794857816.5263667,
+    "ast_hash": "fa7d40e17a453d3f7c8622972fd4c1e8",
     "semantic_hash": ""
   },
   "server/desk/native/portable.js": {
@@ -1536,15 +1536,33 @@
     "semantic_hash": ""
   },
   "server/desk/artlookup.js": {
-    "mtime": 1794849069.7681236,
-    "seen": 1794856857.508958,
-    "ast_hash": "c49d9266d27ef3869512b5d3a7a7bf61",
+    "mtime": 1794857624.375158,
+    "seen": 1794857816.5263667,
+    "ast_hash": "b61aefa8102145b555ca9b4254c30733",
     "semantic_hash": ""
   },
   "test/artlookup.test.mjs": {
     "mtime": 1794848166.9185991,
     "seen": 1794856857.508958,
     "ast_hash": "8f1e59159a555b5c2cc07c54af32f77c",
+    "semantic_hash": ""
+  },
+  "public/desk/panel/widgets/lyrics.js": {
+    "mtime": 1794857507.091681,
+    "seen": 1794857816.5263667,
+    "ast_hash": "74444fd18bba35a64d4c609f34f70ef8",
+    "semantic_hash": ""
+  },
+  "server/desk/lyrics.js": {
+    "mtime": 1794857453.041041,
+    "seen": 1794857816.5263667,
+    "ast_hash": "5c341d69bc4faf433a6ba27541ddee3e",
+    "semantic_hash": ""
+  },
+  "test/lyrics.test.mjs": {
+    "mtime": 1794857645.753449,
+    "seen": 1794857816.5263667,
+    "ast_hash": "369a6b270b556e50900312ad2134e928",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

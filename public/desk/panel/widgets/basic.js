@@ -1,4 +1,5 @@
 // Adapted from PhoneBox (MIT, © Ersin Koç), github.com/ersinkoc/phonebox @ bd2f626.
+import { lyricsView } from './lyrics.js';
 import { $, API, D, LEVEL_COLOR, LOCALE, MEDIA_HTML, METRICS, Q_STYLE, S_ORDER, ago, api, averageColor, buzz, cfg, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, haptic, hasProcessesPage, hist, hour12, keyButton, levelOf, media, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxIcon } from '../main.js';
 import { W } from '../registry.js';
 import { ringList, usageColor } from './rings.js';
@@ -115,6 +116,13 @@ W.media = {
       'YouTube Music': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff0033"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="1.4"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="#fff"/></svg>',
       'Internet Radio': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 6.8 18.5 2a1 1 0 0 1 .7 1.9L10.8 7H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2.2zm1.8 5.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm6 1.5v1.8h4v-1.8h-4zm0 3.2v1.8h4v-1.8h-4z" fill="#38bdf8"/></svg>',
     };
+    // Lyrics: a button on the card swaps the cover and title for the live lyrics (remembered).
+    const lyr = lyricsView();
+    q('.m-top').after(lyr.el);
+    const lyrBtn = q('.lyr-btn');
+    const setLyrics = (on) => { box.classList.toggle('lyrics-on', on); lyrBtn.setAttribute('aria-pressed', String(on)); store.set('mediaLyrics', on); if (on) lyr.update(); };
+    lyrBtn.addEventListener('click', () => { haptic(); setLyrics(!box.classList.contains('lyrics-on')); });
+    setLyrics(store.get('mediaLyrics', false) === true);
     let artId = -1, volTimer = 0;
     img.addEventListener('load', () => { img.classList.add('on'); setArtColor(averageColor(img)); });
     img.addEventListener('error', () => img.classList.remove('on'));
@@ -184,6 +192,7 @@ W.media = {
     return {
       update(kind) {
         if (kind === 'fast') {
+          if (box.classList.contains('lyrics-on')) lyr.update();
           if (!media || seeking) return; // while dragging, the finger decides what the bar shows
           if (media.durMs > 0) {
             const pos = Math.min(media.durMs, media.posMs + (media.playing ? performance.now() - media.at : 0));

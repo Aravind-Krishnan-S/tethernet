@@ -24,7 +24,7 @@ export function pick(results, { title, artists }) {
   const score = (r) => (norm(r.trackName) === t ? 4 : norm(r.trackName).includes(t) || t.includes(norm(r.trackName)) ? 2 : 0)
     + (a && (norm(r.artistName).includes(a.slice(0, 12)) || a.includes(norm(r.artistName).slice(0, 12))) ? 2 : 0);
   const best = songs.map((r) => [score(r), r]).sort((x, y) => y[0] - x[0])[0];
-  return best && best[0] >= 2 ? best[1] : null;
+  return best && best[0] >= 6 ? best[1] : null; // the title must match exactly and the artist overlap: a remix or another edition has another cover
 }
 
 /** The country stores to try: Apple's catalogue differs per country, and a song may only be in the listener's own. */

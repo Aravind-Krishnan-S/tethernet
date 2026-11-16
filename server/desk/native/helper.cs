@@ -245,6 +245,7 @@ namespace TetherDesk
         // album art (MediaArtworkCache.cs): re-read while a new track's thumbnail settles, then every 30 s
         static string _artKey;
         static byte[] _art;
+        static byte[] _prevArt; // the previous track's cover: a player may still hand it out for a moment after the track changes
         static string _artMime;
         static int _artId;
         static long _artStarted, _artRead;
@@ -327,9 +328,9 @@ namespace TetherDesk
         static void UpdateArt(string key, object thumb, string app, long pos)
         {
             var now = Now();
-            if (key != _artKey) { _artKey = key; _art = null; _artStarted = now; _artRead = 0; }
-            var interval = now - _artStarted <= 8000 ? 1000 : 30000;
-            if (thumb == null) { LocalArt(app, pos, now, interval); return; }
+            if (key != _artKey) { _artKey = key; if (_art != null) _prevArt = _art; _art = null; _artStarted = now; _artRead = 0; }
+            var interval = now - _artStarted <= 8000 ? 1000 : now - _artStarted <= 40000 ? 5000 : 30000;
+            if (thumb == null) return;
             if (_artRead != 0 && now - _artRead < interval) return;
             _artRead = now;
             try
@@ -353,66 +354,12 @@ namespace TetherDesk
                     bytes = ms.ToArray();
                 }
                 try { ((IDisposable)stream).Dispose(); } catch { }
-                if (bytes.Length == 0) { LocalArt(app, pos, now, 0); return; }
+                if (bytes.Length == 0) return;
+                if (_prevArt != null && now - _artStarted < 3000 && _prevArt.SequenceEqual(bytes)) return; // still the old cover (or the same album): look again in a second
                 if (string.IsNullOrEmpty(mime)) mime = bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 ? "image/jpeg" : bytes.Length > 3 && bytes[0] == 0x47 && bytes[1] == 0x49 ? "image/gif" : "image/png"; // sniffed
                 if (_art == null || !_art.SequenceEqual(bytes)) { _art = bytes; _artMime = mime; _artId++; }
             }
-            catch { LocalArt(app, pos, now, 0); /* a thumbnail that is still settling: try again on the next read */ }
-        }
-
-        /// <summary>
-        /// Apple Music for Windows gives Windows no cover image, but keeps the current track's cover as a file in its own
-        /// cache. The newest such file counts only if it was written around when this track started, so the previous
-        /// track's cover is never shown for the next one.
-        /// </summary>
-        static void LocalArt(string app, long pos, long now, int interval)
-        {
-            if (app == null || app.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) < 0) return;
-            if (_artRead != 0 && now - _artRead < interval) return;
-            _artRead = now;
-            try
-            {
-                var packages = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "Packages");
-                if (!Directory.Exists(packages)) return;
-                string best = null;
-                var bestTime = DateTime.MinValue;
-                foreach (var pkg in Directory.GetDirectories(packages, "AppleInc.AppleMusic*"))
-                {
-                    var agent = Path.Combine(pkg, "LocalCache", "Local", "Apple", "AMPLibraryAgent");
-                    if (!Directory.Exists(agent)) continue;
-                    foreach (var dir in Directory.GetDirectories(agent))
-                    {
-                        var art = Path.Combine(dir, "artwork");
-                        if (!Directory.Exists(art)) continue;
-                        foreach (var f in Directory.GetFiles(art))
-                        {
-                            var ext = Path.GetExtension(f).ToLowerInvariant();
-                            if (ext != ".jpeg" && ext != ".jpg" && ext != ".png") continue;
-                            var t = File.GetLastWriteTimeUtc(f);
-                            if (t > bestTime) { bestTime = t; best = f; }
-                        }
-                    }
-                }
-                if (best == null) return;
-                if (bestTime < DateTime.UtcNow.AddMilliseconds(-pos).AddSeconds(-90)) return; // an older track's cover
-                var size = new FileInfo(best).Length;
-                if (size == 0 || size > 8 * 1024 * 1024) return;
-                byte[] bytes;
-                using (var fs = new FileStream(best, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                using (var ms = new MemoryStream())
-                {
-                    fs.CopyTo(ms);
-                    bytes = ms.ToArray();
-                }
-                if (bytes.Length == 0) return;
-                if (_art == null || !_art.SequenceEqual(bytes))
-                {
-                    _art = bytes;
-                    _artMime = best.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
-                    _artId++;
-                }
-            }
-            catch { /* the cache is being rewritten: try again on the next read */ }
+            catch { /* a thumbnail that is still settling: try again on the next read */ }
         }
 
         /// <summary>What the player's thumbnail looks like (for diagnosing a missing cover): null?, size, bytes actually read, or the error.</summary>

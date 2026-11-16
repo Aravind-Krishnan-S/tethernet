@@ -13,6 +13,7 @@ import './widgets/sky.js';
 import './widgets/web.js';
 import './widgets/controls.js';
 import './widgets/fans.js';
+import './widgets/lyrics.js';
 
 // PhoneBox desk panel. Pages are 12 × 6 grids of widgets, designed in the agent's settings page.
 // Tethernet: the panel talks to the hub's desk API (/api/desk/*), same origin, signed in with the Tethernet session cookie
@@ -520,6 +521,7 @@ export const MEDIA_HTML = `
       <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
     </button>
     <button class="ic" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+    <button class="ic sm lyr-btn" aria-label="Lyrics" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z"/></svg></button>
     <div class="vol">
       <button class="ic sm mute" aria-label="Mute">
         <svg class="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>

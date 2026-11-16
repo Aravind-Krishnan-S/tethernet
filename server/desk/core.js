@@ -16,6 +16,7 @@ import * as charge from './charge.js';
 import { audit } from '../security.js';
 import { httpError, int, isObj, clamp, parseValue } from './util.js';
 import { currentCover } from './artlookup.js';
+import * as lyrics from './lyrics.js';
 
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version; } catch { return '0'; } })();
 const OS = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'macos' : 'linux';
@@ -195,6 +196,8 @@ export const routes = [
     try { await native.call('media.action', ms != null ? { action, ms } : { action }, 3000); } catch (e) { return sendJson(res, 400, { error: e.message }); }
     return { ok: true, media: await nativeCall('media.snapshot') };
   }],
+  // The current song's lyrics (looked up in the background; 'loading' until they arrive). Timestamps are in the song's own time.
+  ['GET', /^\/lyrics$/, async () => lyrics.get(await media())],
   ['GET', /^\/art$/, async (req, res) => {
     let art = await nativeCall('media.art', {}, 3000);
     if (!art?.base64) { // no cover from the player: the looked-up one, if there is one for this song

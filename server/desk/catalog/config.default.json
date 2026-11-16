@@ -14,7 +14,7 @@
   "ping": { "host": "1.1.1.1" },
 
   // Night mode: between these times the screen dims and only the clock stays. Tap to wake it for 30 s.
-  "night": { "enabled": true, "start": "00:30", "end": "07:30", "brightness": 0.02 },
+  "night": { "enabled": false, "start": "00:30", "end": "07:30", "brightness": 0.02 },
 
   // Clock seconds, return to the first page after N idle seconds (0 = never), vibrate on session events,
   // switch pages with the phone's volume keys
