@@ -7,7 +7,7 @@ import * as power from '../power.js';
 import { widgets } from './config.js';
 import { httpError } from './util.js';
 
-const ORDER = ['silent', 'balanced', 'turbo']; // quiet to fast; the firmware calls the middle one "Performance"
+const ORDER = ['silent', 'balanced', 'turbo', 'manual']; // quiet to fast; the firmware calls the second one "Performance"; Manual is the profile set up in Armoury Crate
 
 /** The card may switch the profile unless every Fans card on an enabled page turned that off. */
 const switchAllowed = () => widgets(undefined, true).some((w) => w.type === 'fans' && w.options?.profile !== false);
@@ -25,7 +25,8 @@ function snapshot() {
       installed: !!st.installed,       // the helper exists
       allowed: !!st.allowed,           // fan profile control was turned on by an administrator
       current: st.current?.key || null,
-      error: st.current?.error || null,
+      error: st.lastRequest?.error || null,
+      manualLearned: !!st.manual?.learned, // Manual needs setting up once in Tethernet › Live
       control: switchAllowed(),
       modes: ORDER.map((key) => ({ key, name: power.FAN_MODES[key] })),
     },

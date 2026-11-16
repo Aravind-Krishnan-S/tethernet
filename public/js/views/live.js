@@ -195,7 +195,7 @@ export function mount(main) {
 
     const fan = d.fan, rq = fan.request;
     const waiting = !!rq && ['asking', 'working'].includes(rq.state);
-    const fanOrder = ['silent', 'balanced', 'turbo']; // quiet to fast
+    const fanOrder = ['silent', 'balanced', 'turbo', 'manual']; // quiet to fast; Manual is the profile set up in Armoury Crate
     const fanModes = Object.entries(fan.modes || {}).map(([key, name]) => ({ key, name })).sort((a, b) => fanOrder.indexOf(a.key) - fanOrder.indexOf(b.key));
 
     // The same thing as a command, for when the Windows prompt doesn't show.
@@ -223,11 +223,22 @@ export function mount(main) {
     } else if (fan.allowed) {
       const current = fan.current?.key ? fan.modes[fan.current.key] : p.fanMode?.name;
       fanRow = h('div', { class: 'grow fan-on' },
-        seg(fanModes, current, (it) => act(() => api('/api/power/fan', { mode: it.key }), () => `Fan profile: ${it.name}`)),
+        seg(fanModes, current, (it) => (it.key === 'manual' && !fan.manual?.learned
+          ? () => toast('Manual isn’t set up yet. Use “Learn Manual” just below.', { error: true })
+          : act(() => api('/api/power/fan', { mode: it.key }), () => `Fan profile: ${it.name}`))),
+        // Manual is the mode the laptop's fan key selects after Turbo, using the profile set up in Armoury Crate. Its firmware
+        // value differs between models, so Tethernet asks the laptop once instead of guessing.
+        !fan.manual?.learned && h('div', { class: 'muted fan-state' }, icon('circle-help', 'sm'),
+          ' Manual isn’t set up yet. Press your laptop’s fan key until Manual is selected, then ',
+          h('button', { class: 'link-btn', type: 'button', onclick: async (e) => {
+            if (!confirm('Is your laptop set to Manual right now? (Press its fan key until Manual is selected.) Tethernet will remember the mode the laptop reports as Manual, and use it when you choose Manual here.')) return;
+            await busyNow(e, async () => { const r = await api('/api/power/fan/manual/learn', {}); toast(`Manual is set up (mode ${r.value})`); });
+            loadPower();
+          } }, 'Learn Manual')),
         h('div', { class: 'muted fan-state' }, icon('shield-check', 'sm'), ' Fan control is on. It stays on, also after a restart, until you turn it off. ',
           h('button', { class: 'link-btn', type: 'button', onclick: ask('disable', 'Windows will ask for administrator permission once more to turn fan control off. Fan speeds will keep showing. Continue?', 'Approve the Windows prompt on the laptop.') }, 'Turn off…')),
         rq && ['cancelled', 'failed'].includes(rq.state) && rq.action === 'revoke' && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), rq.message || 'That didn’t work.'),
-        fan.current?.error && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), `The laptop said: ${fan.current.error}`));
+        fan.lastRequest?.error && h('div', { class: 'error-text' }, icon('circle-alert', 'sm'), `The laptop said: ${fan.lastRequest.error}`));
     } else {
       const failed = rq && ['cancelled', 'failed'].includes(rq.state) && rq.action === 'allow';
       fanRow = h('div', { class: 'notice' }, icon('shield-check'), h('div', { class: 'grow' },

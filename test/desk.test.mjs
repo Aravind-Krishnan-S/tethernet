@@ -150,8 +150,8 @@ try {
 
   // --- fans card: speeds and the profile switch (never sends a real profile: only refusals are exercised) ---
   r = await req('GET', API + '/fans');
-  ok(r.status === 200 && Array.isArray(r.json?.fans) && r.json?.profile && Array.isArray(r.json.profile.modes) && r.json.profile.modes.map((m) => m.key).join() === 'silent,balanced,turbo',
-    'fans card data: speeds plus the three profiles in order', r.text);
+  ok(r.status === 200 && Array.isArray(r.json?.fans) && r.json?.profile && Array.isArray(r.json.profile.modes) && r.json.profile.modes.map((m) => m.key).join() === 'silent,balanced,turbo,manual',
+    'fans card data: speeds plus the four profiles in order', r.text);
   ok(typeof r.json.profile.allowed === 'boolean' && typeof r.json.profile.available === 'boolean', 'fans card says whether profile control is on');
   ok((await req('POST', API + '/fan?mode=bogus')).status === 400, 'an unknown fan profile is refused');
   ok((await req('POST', API + '/fan')).status === 400, 'a fan profile is required');

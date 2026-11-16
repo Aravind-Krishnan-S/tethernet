@@ -241,6 +241,7 @@ const routes = {
   'POST /api/power/mode': async (req, res, b) => { const r = await power.setMode(String(b.mode)); audit('me', 'power.mode', r.mode, auth.clientIp(req)); return r; },
   'POST /api/power/plan': async (req, res, b) => { const r = await power.setPlan(b.guid); audit('me', 'power.plan', r.plan, auth.clientIp(req)); return r; },
   'POST /api/power/fan': async (req, res, b) => { const r = await power.setFan(String(b.mode)); audit('me', 'power.fan', r.fanMode, auth.clientIp(req)); return r; },
+  'POST /api/power/fan/manual/learn': async (req) => { const r = await power.learnManual(); audit('me', 'power.fan_manual_learned', String(r.value), auth.clientIp(req)); return r; },
   // Switching fan profile control on or off is one Windows administrator prompt on the laptop, so it only makes sense when
   // someone is sitting at it. The outcome shows in GET /api/power (fan.request); see power.elevateFan.
   'POST /api/power/fan/enable': async (req) => {

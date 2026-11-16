@@ -41,12 +41,17 @@ W.fans = {
           ? 'Fan profile control is off. Turn it on in Tethernet › Live, on the computer.'
           : 'Fan profile control needs Tethernet’s fan helper. Set it up in Tethernet › Live, on the computer.')];
       }
+      profile.style.setProperty('--n', String(p.modes.length));
+      const short = { silent: 'Silent', balanced: 'Perf', turbo: 'Turbo', manual: 'Manual' }; // four buttons share a narrow card
       return p.modes.map((m) => {
-        const b = h('button', 'fan-mode' + (p.current === m.key ? ' on' : ''), m.name);
+        const needsSetup = m.key === 'manual' && p.manualLearned === false; // Manual is learned once in Tethernet › Live
+        const b = h('button', 'fan-mode' + (p.current === m.key ? ' on' : '') + (needsSetup ? ' setup' : ''), short[m.key] || m.name);
         b.type = 'button';
+        b.title = needsSetup ? 'Manual isn’t set up yet: do it in Tethernet › Live, on the computer.' : m.name;
         b.setAttribute('aria-pressed', String(p.current === m.key));
         b.disabled = busy || !p.control;
         b.onclick = async () => {
+          if (needsSetup) { toast('Manual isn’t set up yet. Do it once in Tethernet › Live, on the computer.', 'err'); return; }
           if (busy || p.current === m.key) return;
           haptic(); busy = true; pending = m.key; p.current = m.key; render(true); // show the choice at once; the laptop confirms below
           try { await api(`/fan?mode=${encodeURIComponent(m.key)}`, 'POST', 20000); }

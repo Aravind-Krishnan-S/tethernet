@@ -325,6 +325,13 @@ never appears, the panel says so and shows the exact command to paste into an ad
 script lives in a folder only administrators can change, it accepts exactly three words (`silent`, `balanced`,
 `turbo`) and ignores anything else, and Tethernet itself always runs as a normal user.
 
+The profile switch has four buttons: **Silent**, **Performance**, **Turbo** and **Manual**, the same ones the ASUS fan
+key cycles through. The switch follows the fan key too: press it and the highlighted profile changes. **Manual** uses
+the manual profile you already set up in Armoury Crate. Its firmware value differs between laptop models, so Tethernet
+doesn't guess it: press the fan key until Manual is selected, then choose **Learn Manual** once (Live › Change). The
+helper remembers the number your laptop itself reported and writes back only that number. If your model doesn't report
+Manual as a separate mode, Learn Manual says so, and Manual stays in Armoury Crate.
+
 The same fan speeds and profile switch are also a single **Fans** card for the [desk panel](#️-desk-panel-and-control-deck).
 
 **Known limits:** the fan-mode *names* are inferred from the number Armoury Crate saves (2 Silent, 4 Performance,

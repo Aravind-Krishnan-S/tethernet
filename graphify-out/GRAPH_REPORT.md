@@ -1,17 +1,17 @@
 # Graph Report - tether  (2026-11-16)
 
 ## Corpus Check
-- 158 files · ~216,551 words
+- 158 files · ~218,282 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 29 file(s) not represented in the graph (top: (none) 7, .xml 7, .css 5)
 
 ## Summary
-- 2585 nodes · 6582 edges · 129 communities (96 shown, 33 thin omitted)
+- 2591 nodes · 6597 edges · 130 communities (98 shown, 32 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 154 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9dc50d1f`
+- Built from commit: `f25b147a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -118,7 +118,7 @@
 - ha.js
 - getSetting
 - fan.test.mjs
-- server/apps.js
+- desk/fans.js
 - friends.test.mjs
 - server/terminal.js
 - desk-controls.test.mjs
@@ -127,6 +127,7 @@
 - bench.mjs
 - ref_node_os
 - batteries.js
+- engine.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `$` - 221 edges
@@ -143,14 +144,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Native helper (`server/desk/native/index.js`, control-deck worker)` --references--> `audio()`  [INFERRED]
   docs/DESK.md → server/desk/controls.js
+- `URLs` --references--> `authKey()`  [INFERRED]
+  docs/DESK.md → server/ai.js
 - `Tethernet modules you may import (read only)` --references--> `listApps()`  [INFERRED]
   docs/DESK.md → server/apps.js
 - `Tethernet modules you may import (read only)` --references--> `lockWorkstation()`  [INFERRED]
   docs/DESK.md → server/apps.js
 - `URLs` --references--> `isLocal()`  [INFERRED]
   docs/DESK.md → server/auth.js
-- `Tethernet modules you may import (read only)` --references--> `getSetting()`  [INFERRED]
-  docs/DESK.md → server/db.js
 
 ## Import Cycles
 - 2-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/fans.js -> public/desk/panel/main.js`
@@ -159,7 +160,7 @@
 - 3-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/fans.js -> public/desk/panel/widgets/helpers.js -> public/desk/panel/main.js`
 - 3-file cycle: `public/desk/panel/main.js -> public/desk/panel/widgets/fans.js -> public/desk/panel/widgets/rings.js -> public/desk/panel/main.js`
 
-## Communities (129 total, 33 thin omitted)
+## Communities (130 total, 32 thin omitted)
 
 ### Community 0 - "main.js"
 Cohesion: 0.12
@@ -167,7 +168,7 @@ Nodes (36): stopAutoShare(), clear(), mark(), appOffs, authScreen(), boot(), con
 
 ### Community 1 - "server/hub.js"
 Cohesion: 0.10
-Nodes (36): appendOutput(), authWorker(), cancelJob(), checkSyncKey(), createWorker(), fans(), fansByWorker, finishJob() (+28 more)
+Nodes (37): appendOutput(), authWorker(), cancelJob(), checkSyncKey(), createWorker(), fans(), fansByWorker, finishJob() (+29 more)
 
 ### Community 2 - "e2e-ai.test.mjs"
 Cohesion: 0.18
@@ -187,7 +188,7 @@ Nodes (31): computeGpu(), ENGINE_NAMES, engineName(), nvidiaSensors(), resetGpu(
 
 ### Community 6 - "server/ai.js"
 Cohesion: 0.14
-Nodes (30): URLs, authKey(), begin(), cfg(), chunk(), createKey(), dev(), devices (+22 more)
+Nodes (29): authKey(), begin(), cfg(), chunk(), createKey(), dev(), devices, dispatch() (+21 more)
 
 ### Community 7 - "tether-worker.js"
 Cohesion: 0.06
@@ -202,16 +203,16 @@ Cohesion: 0.08
 Nodes (39): bearerRoutes, BIG_BODY(), BODY_LIMIT, gridWss, handle(), ICONS, listen(), MIME (+31 more)
 
 ### Community 10 - "obs.js"
-Cohesion: 0.19
-Nodes (19): authAnswer(), buildDeck(), deckAct(), deckAllowed(), deckSnapshot(), empty(), ensure(), obsCfg() (+11 more)
+Cohesion: 0.17
+Nodes (21): obsSnapshot(), authAnswer(), buildDeck(), deckAct(), deckAllowed(), deckSnapshot(), empty(), ensure() (+13 more)
 
 ### Community 11 - "e2e.test.mjs"
 Cohesion: 0.24
 Nodes (7): APP, jobDone(), procs, sleep(), TMP, up(), waitFor()
 
 ### Community 12 - "ref_node_path"
-Cohesion: 0.11
-Nodes (19): BIND, DATA_DIR, PORT, PUBLIC_DIR, ROOT, db, getStmt, prune() (+11 more)
+Cohesion: 0.08
+Nodes (29): closeProcess(), favorites(), ICON_DIR, launch(), listApps(), runPs(), runPsCommand(), setFavorite() (+21 more)
 
 ### Community 13 - "mount"
 Cohesion: 0.25
@@ -219,11 +220,15 @@ Nodes (15): css(), socketUrl(), loadXterm(), mount(), attach(), endSession(), fi
 
 ### Community 15 - "grid.js"
 Cohesion: 0.15
-Nodes (22): addModelDir(), bins(), carry(), err(), fail(), findBin(), freePort(), helpers (+14 more)
+Nodes (23): session(), addModelDir(), bins(), carry(), err(), fail(), findBin(), freePort() (+15 more)
 
 ### Community 16 - "README.md"
 Cohesion: 0.25
 Nodes (5): Build, Tethernet apps, Things to know, Contributing, Architecture
+
+### Community 22 - "fan-helper.ps1"
+Cohesion: 0.48
+Nodes (5): Invoke-FanRequest(), Read-ManualValue(), Read-PerfMode(), Set-Result(), Test-Reparse()
 
 ### Community 24 - "mount"
 Cohesion: 0.18
@@ -306,16 +311,16 @@ Cohesion: 0.08
 Nodes (12): CREATE_NO_WINDOW, device_name(), free_port(), get_state(), hidden(), Hub, main(), open_hub() (+4 more)
 
 ### Community 49 - "power.js"
-Cohesion: 0.18
-Nodes (22): Tethernet modules you may import (read only), topApps(), ALLOW_FILE, elevateFan(), FAN_MODES, fanStatus(), httpError(), INSTALLER (+14 more)
+Cohesion: 0.17
+Nodes (25): Tethernet modules you may import (read only), topApps(), ALLOW_FILE, askHelper(), elevateFan(), FAN_MODES, fanStatus(), FIRMWARE_KEYS (+17 more)
 
 ### Community 50 - "main.go"
 Cohesion: 0.08
 Nodes (4): main(), reportState(), IsTailnetHost(), Proxy
 
 ### Community 51 - "desk/config.js"
-Cohesion: 0.07
-Nodes (52): ACTIONS, allowKill(), blankToNull(), CAT, CLASS_DEFAULTS, COLS, counterpart(), DEFAULT_PAGES (+44 more)
+Cohesion: 0.08
+Nodes (45): ACTIONS, blankToNull(), CAT, CLASS_DEFAULTS, COLS, counterpart(), DEFAULT_PAGES, DEFAULT_PING_HOST (+37 more)
 
 ### Community 52 - "resources"
 Cohesion: 0.06
@@ -378,20 +383,20 @@ Cohesion: 0.16
 Nodes (22): ago(), API, cfg, chart(), D, DEFAULT_CFG, LOCALE, proxied() (+14 more)
 
 ### Community 79 - "tasks.js"
-Cohesion: 0.17
-Nodes (23): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toCounts(), toPercents() (+15 more)
+Cohesion: 0.26
+Nodes (16): toCounts(), requireActive(), workers(), cancelTask(), createTask(), deleteTask(), derive(), getTask() (+8 more)
 
 ### Community 80 - "auth.js"
 Cohesion: 0.12
-Nodes (28): allowedNetwork(), checkLocked(), clientIp(), failures, finishReset(), globalFails, hash(), HELLO_ERRORS (+20 more)
+Nodes (27): allowedNetwork(), checkLocked(), clientIp(), failures, finishReset(), globalFails, hash(), HELLO_ERRORS (+19 more)
 
 ### Community 81 - "i18n.js"
 Cohesion: 0.31
 Nodes (5): applyDom(), populateSelect(), resolveLang(), setLang(), t()
 
 ### Community 82 - "ping.js"
-Cohesion: 0.19
-Nodes (9): handle(), readBody(), ROUTES, start(), pingOnce(), sample(), samples, start() (+1 more)
+Cohesion: 0.36
+Nodes (5): pingOnce(), sample(), samples, start(), tick()
 
 ### Community 83 - "CoreAudio.Mixer"
 Cohesion: 0.14
@@ -434,8 +439,8 @@ Cohesion: 0.09
 Nodes (6): TetherDesk, IPropertyStore, MMDeviceEnumeratorCom, PolicyConfigCom, PropKey, PropVariant
 
 ### Community 95 - "core.js"
-Cohesion: 0.13
-Nodes (19): audio, fallbackRoutes, killAllowedError, media, nativeCall(), obs, obsSnapshot(), privacy (+11 more)
+Cohesion: 0.12
+Nodes (20): audio, fallbackRoutes, killAllowedError, media, nativeCall(), obs, privacy, pushSet() (+12 more)
 
 ### Community 96 - "push.js"
 Cohesion: 0.15
@@ -463,23 +468,23 @@ Nodes (5): check(), decide(), haSwitch(), start(), switchPower()
 
 ### Community 105 - "desk/controls.js"
 Cohesion: 0.08
-Nodes (63): act(), action(), actionResults, applyProfile(), audio(), call(), coreRun(), describe() (+55 more)
+Nodes (64): lockWorkstation(), act(), action(), actionResults, applyProfile(), audio(), call(), coreRun() (+56 more)
 
 ### Community 107 - "mount"
 Cohesion: 0.23
 Nodes (16): mount(), addMsg(), apply(), deviceCard(), fillDevices(), fillModels(), refresh(), refreshGrid() (+8 more)
 
 ### Community 108 - "commands.js"
-Cohesion: 0.38
+Cohesion: 0.47
 Nodes (5): get(), killTree(), results, runCommand(), running
 
 ### Community 111 - "radio.js"
 Cohesion: 0.12
-Nodes (34): captureProfile(), listen(), cacheKey(), check(), cleanName(), countries(), directory(), DirectoryUnavailable (+26 more)
+Nodes (35): controlRadioMedia(), effectiveMedia(), listen(), cacheKey(), check(), cleanName(), countries(), directory() (+27 more)
 
 ### Community 112 - "spotify.js"
-Cohesion: 0.19
-Nodes (27): setSetting(), controlRadioMedia(), effectiveMedia(), radioEnabled(), access(), act(), api(), b64u() (+19 more)
+Cohesion: 0.24
+Nodes (22): setSetting(), access(), act(), api(), b64u(), begin(), clientId(), complete() (+14 more)
 
 ### Community 113 - "Keys"
 Cohesion: 0.17
@@ -498,20 +503,20 @@ Cohesion: 0.26
 Nodes (12): available, call(), CS, dllPath(), failAll(), pending, powershell(), ready() (+4 more)
 
 ### Community 117 - "ha.js"
-Cohesion: 0.26
-Nodes (16): base(), entitiesOf(), ha(), haCfg(), haWidgets(), message(), read(), routes (+8 more)
+Cohesion: 0.21
+Nodes (19): captureProfile(), base(), entitiesOf(), ha(), haCfg(), haWidgets(), message(), read() (+11 more)
 
 ### Community 118 - "getSetting"
-Cohesion: 0.14
-Nodes (23): hasPasscode(), getSetting(), seedWeather(), nodeId, DERP, devicesWithLocations(), geoGet, geolocate() (+15 more)
+Cohesion: 0.13
+Nodes (24): hasPasscode(), getSetting(), ROUTES, start(), seedWeather(), DERP, devicesWithLocations(), geoGet (+16 more)
 
 ### Community 119 - "fan.test.mjs"
 Cohesion: 0.23
 Nodes (10): APP, FANDIR, fanState(), req(), settled(), sleep(), stop(), TMP (+2 more)
 
-### Community 120 - "server/apps.js"
-Cohesion: 0.23
-Nodes (11): closeProcess(), favorites(), ICON_DIR, launch(), listApps(), lockWorkstation(), runPs(), runPsCommand() (+3 more)
+### Community 120 - "desk/fans.js"
+Cohesion: 0.32
+Nodes (7): allowKill(), WIDGETS, widgets(), ORDER, routes, snapshot(), switchAllowed()
 
 ### Community 121 - "friends.test.mjs"
 Cohesion: 0.22
@@ -530,8 +535,8 @@ Cohesion: 0.22
 Nodes (7): APP, M, procs, SCRATCH, sleep(), TMP, waitFor()
 
 ### Community 125 - "Interfaces"
-Cohesion: 0.22
-Nodes (8): Config (`server/desk/config.js`, core worker), Desk panel: build contract, Events / push (`server/desk/push.js`, core worker), Interfaces, Native helper (`server/desk/native/index.js`, control-deck worker), Router (`server/desk/index.js`, core worker), Rules for every worker, Where things live
+Cohesion: 0.20
+Nodes (9): Config (`server/desk/config.js`, core worker), Desk panel: build contract, Events / push (`server/desk/push.js`, core worker), Interfaces, Native helper (`server/desk/native/index.js`, control-deck worker), Router (`server/desk/index.js`, core worker), Rules for every worker, URLs (+1 more)
 
 ### Community 126 - "bench.mjs"
 Cohesion: 0.25
@@ -545,16 +550,20 @@ Nodes (4): child, env, [major, minor], root
 Cohesion: 0.47
 Nodes (5): devices, kindOf(), read(), routes, snapshot()
 
+### Community 129 - "engine.js"
+Cohesion: 0.43
+Nodes (7): baseWeight(), conditions(), describe(), gb(), KINDS, recommend(), toPercents()
+
 ## Knowledge Gaps
 - **2 isolated node(s):** `tethernet/net`, `tethernet`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 734 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 735 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `paused()` connect `rules.js` to `t`?**
-  _High betweenness centrality (0.167) - this node is a cross-community bridge._
+  _High betweenness centrality (0.168) - this node is a cross-community bridge._
 - **Are the 6 inferred relationships involving `$` (e.g. with `loadProcs()` and `netMax()`) actually correct?**
   _`$` has 6 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `tethernet/net`, `tethernet` to the rest of the system?**
@@ -562,8 +571,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `main.js` be split into smaller, more focused modules?**
   _Cohesion score 0.11711711711711711 - nodes in this community are weakly interconnected._
 - **Why does `syncPauseUi()` connect `t` to `rules.js`?**
-  _High betweenness centrality (0.167) - this node is a cross-community bridge._
+  _High betweenness centrality (0.168) - this node is a cross-community bridge._
 - **Should `server/hub.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.10256410256410256 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09878048780487805 - nodes in this community are weakly interconnected._
 - **Why does `$` connect `$` to `widgets/pc.js`, `api`, `h`, `basic.js`, `widgets/pc.js`, `editor.js`, `t`?**
   _High betweenness centrality (0.158) - this node is a cross-community bridge._

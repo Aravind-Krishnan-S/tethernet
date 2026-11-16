@@ -15,7 +15,7 @@ export const MODES = {
 };
 
 // Values the ASUS firmware takes for its performance mode (the same ones G-Helper sends).
-export const FAN_MODES = { balanced: 'Performance', turbo: 'Turbo', silent: 'Silent' };
+export const FAN_MODES = { balanced: 'Performance', turbo: 'Turbo', silent: 'Silent', manual: 'Manual' };
 
 const HELPER_DIR = process.env.TETHER_FAN_DIR || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Tether'); // TETHER_FAN_DIR: tests only
 const ALLOW_FILE = path.join(HELPER_DIR, 'bin', 'allow-fan-mode');
@@ -120,38 +120,73 @@ export function elevateFan(action) {
   return requestView();
 }
 
+const FIRMWARE_KEYS = { 0: 'balanced', 1: 'turbo', 2: 'silent' }; // the three modes every ASUS firmware has (as G-Helper uses them)
+
 /** Fan control works only when an administrator installed the helper with -AllowFanMode. */
 export function fanStatus() {
   if (process.platform !== 'win32') return { available: false, allowed: false };
   const installed = fs.existsSync(path.join(HELPER_DIR, 'bin', 'fan-helper.ps1'));
   const allowed = installed && fs.existsSync(ALLOW_FILE);
-  let current = null;
+  let fresh = null;
   try {
     const j = JSON.parse(fs.readFileSync(path.join(HELPER_DIR, 'fans.json'), 'utf8'));
-    if (j.perfMode && Date.now() - j.at < 60_000) current = j.perfMode;
-  } catch { /* helper not running */ }
-  return { available: true, installed, allowed, current, modes: FAN_MODES, request: requestView(), commands: { allow: installerCommand('allow'), revoke: installerCommand('revoke') } };
+    if (Date.now() - j.at < 60_000) fresh = j; // otherwise the helper isn't running
+  } catch { /* not installed yet */ }
+  const manualValue = Number.isInteger(fresh?.manualValue) ? fresh.manualValue : null; // learned from the laptop itself, see fan-helper.ps1
+  // The live profile as the laptop reports it, so a press of the fan key shows up here too. An older helper doesn't
+  // report it, so fall back to the last profile it was asked for.
+  let current = null;
+  if (Number.isInteger(fresh?.perfNow)) {
+    current = { key: FIRMWARE_KEYS[fresh.perfNow] ?? (manualValue != null && fresh.perfNow === manualValue ? 'manual' : null), value: fresh.perfNow, at: fresh.at };
+  } else if (fresh?.perfMode?.key && fresh.perfMode.key !== 'learn-manual') current = { key: fresh.perfMode.key, at: fresh.perfMode.at };
+  // What the helper last did for a request (a profile, learning Manual, or a refusal), while it is still news.
+  const last = fresh?.perfMode && Date.now() - fresh.perfMode.at < 60_000 ? fresh.perfMode : null;
+  return {
+    available: true, installed, allowed, current, lastRequest: last, modes: FAN_MODES, manual: { learned: manualValue != null, value: manualValue },
+    request: requestView(), commands: { allow: installerCommand('allow'), revoke: installerCommand('revoke') },
+  };
 }
 
-/** Hands the request to the helper (which runs as SYSTEM and accepts only these three words), then waits for it. */
-export async function setFan(key) {
-  onWindows();
-  if (!FAN_MODES[key]) throw httpError(400, 'Unknown fan profile.');
+/** Hands one word to the helper (which runs as SYSTEM and accepts only its few known words), then waits for its answer. */
+async function askHelper(word) {
   const st = fanStatus();
   if (!st.allowed) throw httpError(409, 'Fan control isn’t turned on. An administrator needs to allow it first (see the fan profile setting).');
   const file = path.join(REQUEST_DIR, 'fan-mode.txt');
   const asked = Date.now();
-  fs.writeFileSync(file, key);
+  fs.writeFileSync(file, word);
   // The helper removes the request first and reports the result in fans.json a moment later, so wait for a report
   // made after this request rather than reading the file the instant the request disappears.
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 500));
-    const now = fanStatus().current;
-    if (now && now.at >= asked) {
-      if (now.key === key) return { fanMode: FAN_MODES[key] };
-      throw httpError(500, now.error || 'The laptop didn’t accept that fan profile.');
+    const r = fanStatus().lastRequest;
+    if (r && r.at >= asked) {
+      if (r.error) throw httpError(500, r.error);
+      return r;
     }
   }
   try { fs.unlinkSync(file); } catch { /* fine */ }
   throw httpError(504, 'The fan helper didn’t respond. Is it running? (Task Scheduler › Tether Fan Helper)');
+}
+
+export async function setFan(key) {
+  onWindows();
+  if (!FAN_MODES[key]) throw httpError(400, 'Unknown fan profile.');
+  if (key === 'manual' && fanStatus().manual?.learned === false) {
+    throw httpError(409, 'Manual isn’t set up yet. Press your laptop’s fan key until Manual is selected, then choose Learn Manual.');
+  }
+  const r = await askHelper(key);
+  if (r.key !== key) throw httpError(500, 'The laptop didn’t accept that fan profile.');
+  return { fanMode: FAN_MODES[key] };
+}
+
+/**
+ * Remembers the mode the laptop reports right now as "Manual", the one the ASUS fan key selects after Turbo and which
+ * uses the manual profile set up in Armoury Crate. Its number isn't documented and differs between models, so it is read
+ * from the laptop (after the fan key was pressed until Manual was selected) instead of being guessed.
+ */
+export async function learnManual() {
+  onWindows();
+  const r = await askHelper('learn-manual');
+  if (r.key !== 'learn-manual') throw httpError(500, 'The laptop didn’t report a Manual mode.');
+  return { value: r.value };
 }

@@ -1,9 +1,16 @@
 # Reads fan speeds from the ASUS ACPI interface and writes them to %ProgramData%\Tether\fans.json every few seconds.
 # Runs elevated (SYSTEM) because Windows only lets administrators use this interface.
 #
-# By default it only READS (DSTS is "device status"). If an administrator installed it with -AllowFanMode, it also
-# accepts one kind of request: %ProgramData%\Tether\requests\fan-mode.txt containing exactly "silent", "balanced" or
-# "turbo". Anything else is ignored. It never runs commands, never reads other files, and never sets fan speeds.
+# By default it only READS (DSTS is "device status"): the fan speeds and the laptop's current performance mode.
+# If an administrator installed it with -AllowFanMode, it also accepts one kind of request:
+# %ProgramData%\Tether\requests\fan-mode.txt containing exactly "silent", "balanced", "turbo", "manual" or
+# "learn-manual". Anything else is ignored. It never runs commands, never reads other files, and never sets fan speeds.
+#
+# "Manual" is the mode the ASUS fan key switches to after Turbo, using the manual profile set up in Armoury Crate. Its
+# firmware value differs between models and isn't documented, so it is never guessed: with "learn-manual" the helper
+# reads the mode the laptop reports right now (after you pressed the fan key until Manual was selected) and keeps that
+# number in %ProgramData%\Tether\manual-mode.txt. "manual" then writes back only that number, which the laptop itself
+# reported.
 #
 # Installed by install-fan-helper.ps1; not meant to be run by hand.
 param([int]$EverySeconds = 3)
@@ -18,7 +25,28 @@ $requests = Join-Path $dir 'requests'
 $devices = [ordered]@{ 'CPU fan' = 0x00110013; 'GPU fan' = 0x00110014; 'Middle fan' = 0x00110031 }
 $PERF_MODE = 0x00120075 # the firmware's performance (fan) mode; values as G-Helper uses them
 $perfValues = @{ balanced = 0; turbo = 1; silent = 2 }
+$manualFile = Join-Path $dir 'manual-mode.txt' # written by this helper only (the folder is not writable by normal users)
 $perf = $null # what this helper last set: @{ key; at } or @{ error }
+
+# The laptop's current performance mode (read-only). The status carries 0x10000 when the device exists; the rest is the mode.
+function Read-PerfMode($inst) {
+  try {
+    $r = Invoke-CimMethod -InputObject $inst -MethodName DSTS -Arguments @{ Device_ID = [uint32]$PERF_MODE }
+    $v = [uint32]$r.device_status
+    if ($v -ne 0xFFFFFFFE) { return [int]($v -band 0xFFFF) }
+  } catch { }
+  return $null
+}
+# The learned Manual value, or $null. Only a number the laptop reported itself, and never one of the three known modes.
+function Read-ManualValue {
+  try {
+    if (-not (Test-Path -LiteralPath $manualFile)) { return $null }
+    $n = [int](([IO.File]::ReadAllText($manualFile)).Trim())
+    if ($n -ge 3 -and $n -le 255) { return $n }
+  } catch { }
+  return $null
+}
+function Set-Result($obj) { $obj.at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); $script:perf = $obj }
 
 function Read-AsusFans($inst) {
   foreach ($name in $devices.Keys) {
@@ -42,12 +70,28 @@ function Invoke-FanRequest($inst) {
     $script:perf = @{ error = 'Ignored an invalid request.'; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
   } else {
     $key = ([IO.File]::ReadAllText($file)).Trim().ToLowerInvariant()
-    if ($perfValues.ContainsKey($key)) {
+    if ($key -eq 'learn-manual') {
+      $now = Read-PerfMode $inst
+      if ($null -eq $now) { Set-Result @{ error = 'The laptop didn’t report its current mode.' } }
+      elseif ($now -lt 3 -or $now -gt 255) {
+        Set-Result @{ error = "The laptop reports a standard mode right now (value $now). Press its fan key until Manual is selected, then try again. If that doesn’t change the value, this model applies Manual through Armoury Crate itself." }
+      } else {
+        try { [IO.File]::WriteAllText($manualFile, [string]$now); Set-Result @{ key = 'learn-manual'; value = $now } }
+        catch { Set-Result @{ error = 'Couldn’t save the Manual mode.' } }
+      }
+    } elseif ($key -eq 'manual') {
+      $value = Read-ManualValue
+      if ($null -eq $value) { Set-Result @{ error = 'Manual isn’t set up yet. Press the laptop’s fan key until Manual is selected, then choose Learn Manual.' } }
+      else {
+        try { [void](Invoke-CimMethod -InputObject $inst -MethodName DEVS -Arguments @{ Device_ID = [uint32]$PERF_MODE; Control_status = [uint32]$value }); Set-Result @{ key = 'manual' } }
+        catch { Set-Result @{ error = 'The laptop refused the fan profile change.' } }
+      }
+    } elseif ($perfValues.ContainsKey($key)) {
       try {
-        $r = Invoke-CimMethod -InputObject $inst -MethodName DEVS -Arguments @{ Device_ID = [uint32]$PERF_MODE; Control_status = [uint32]$perfValues[$key] }
-        $script:perf = @{ key = $key; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
-      } catch { $script:perf = @{ error = 'The laptop refused the fan profile change.'; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } }
-    } else { $script:perf = @{ error = 'Ignored an unknown fan profile.'; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } }
+        [void](Invoke-CimMethod -InputObject $inst -MethodName DEVS -Arguments @{ Device_ID = [uint32]$PERF_MODE; Control_status = [uint32]$perfValues[$key] })
+        Set-Result @{ key = $key }
+      } catch { Set-Result @{ error = 'The laptop refused the fan profile change.' } }
+    } else { Set-Result @{ error = 'Ignored an unknown fan profile.' } }
   }
   Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
 }
@@ -57,7 +101,7 @@ while ($true) {
     $inst = Get-CimInstance -Namespace root\wmi -ClassName AsusAtkWmi_WMNB
     Invoke-FanRequest $inst
     $fans = @(Read-AsusFans $inst)
-    $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
+    $json = @{ at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); source = 'ASUS helper'; fans = $fans; perfMode = $perf; perfNow = (Read-PerfMode $inst); manualValue = (Read-ManualValue); fanControl = (Test-Path -LiteralPath $allow) } | ConvertTo-Json -Depth 4 -Compress
     # Write to a temp name then move, so Tethernet never reads a half-written file.
     $tmp = "$out.tmp"; [IO.File]::WriteAllText($tmp, $json); Move-Item -Force $tmp $out
   } catch { }

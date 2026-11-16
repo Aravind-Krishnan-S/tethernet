@@ -45,6 +45,11 @@ try {
   const parse = spawnSync('powershell.exe', ['-NoProfile', '-Command', '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput($env:SRC, [ref]$null, [ref]$e); $e.Count'], { env: { ...process.env, SRC: src }, encoding: 'utf8' });
   ok(parse.stdout.trim() === '0', 'the real Windows launcher is valid PowerShell', parse.stdout + parse.stderr);
 
+  for (const f of ['fan-helper.ps1', 'install-fan-helper.ps1']) {
+    const chk = spawnSync('powershell.exe', ['-NoProfile', '-Command', '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($env:F, [ref]$null, [ref]$e); $e.Count'], { env: { ...process.env, F: path.join(APP, 'scripts', f) }, encoding: 'utf8' });
+    ok(chk.stdout.trim() === '0', `${f} is valid PowerShell`, chk.stdout + chk.stderr);
+  }
+
   // --- declined prompt ---
   start("[Console]::Error.WriteLine('This command cannot be run due to the error: The operation was canceled by the user.'); exit 1");
   await up();
@@ -93,6 +98,56 @@ try {
   fs.writeFileSync(path.join(FANDIR, 'last-install.txt'), JSON.stringify({ at: Date.now() + 1, ok: false, action: 'revoke', message: 'Access is denied' }));
   const f = await until(async () => { const r = await fanState(); return r && r.state === 'failed' ? r : null; });
   ok(f?.message === 'Access is denied' && f.action === 'revoke', 'an installer failure is shown with its message', JSON.stringify(f));
+
+  // --- the four profiles, the live profile and learning Manual, against a stand-in for the helper ---
+  await stop();
+  start('exit 0');
+  fs.mkdirSync(path.join(FANDIR, 'requests'), { recursive: true });
+  fs.rmSync(path.join(FANDIR, 'last-install.txt'), { force: true });
+  const laptop = { perfNow: 0, manualValue: null, last: null }; // what the laptop and the helper would report
+  const writeFans = () => { const f = path.join(FANDIR, 'fans.json'); fs.writeFileSync(f + '.tmp', JSON.stringify({ at: Date.now(), source: 'ASUS helper', fans: [{ name: 'CPU fan', rpm: 5000, percent: null }], perfMode: laptop.last, perfNow: laptop.perfNow, manualValue: laptop.manualValue, fanControl: true })); try { fs.renameSync(f + '.tmp', f); } catch { /* the hub is reading it: next tick, like the real helper */ } }; // never a half-written file
+  const KEYS = { silent: 2, balanced: 0, turbo: 1 };
+  const standIn = setInterval(() => {
+    const file = path.join(FANDIR, 'requests', 'fan-mode.txt');
+    if (fs.existsSync(file)) {
+      const word = fs.readFileSync(file, 'utf8').trim(); fs.rmSync(file, { force: true });
+      const at = Date.now();
+      if (word in KEYS) { laptop.perfNow = KEYS[word]; laptop.last = { key: word, at }; }
+      else if (word === 'learn-manual') laptop.last = laptop.perfNow >= 3 ? (laptop.manualValue = laptop.perfNow, { key: 'learn-manual', value: laptop.perfNow, at }) : { error: 'The laptop reports a standard mode right now.', at };
+      else if (word === 'manual') laptop.last = laptop.manualValue == null ? { error: 'Manual isn’t set up yet.', at } : (laptop.perfNow = laptop.manualValue, { key: 'manual', at });
+      else laptop.last = { error: 'Ignored an unknown fan profile.', at };
+    }
+    writeFans();
+  }, 150);
+  try {
+    await up(); await req('POST', '/api/auth/login', { passcode: 'fan-test-passcode' });
+    let fs2 = (await req('GET', '/api/power')).json.fan;
+    ok(Object.keys(fs2.modes).join() === 'balanced,turbo,silent,manual', 'Manual is one of the fan profiles', JSON.stringify(fs2.modes));
+    ok(fs2.current?.key === 'balanced' && fs2.manual.learned === false, 'the live profile comes from the laptop; Manual starts not set up', JSON.stringify(fs2.current) + JSON.stringify(fs2.manual));
+    let r = await req('POST', '/api/power/fan', { mode: 'manual' });
+    ok(r.status === 409 && /isn’t set up/.test(r.json.error), 'Manual is refused until it has been learned', JSON.stringify(r));
+    r = await req('POST', '/api/power/fan/manual/learn', {});
+    ok(r.status === 500 && /standard mode/.test(r.json.error), 'learning while the laptop reports a standard mode is refused, with the reason', JSON.stringify(r));
+    laptop.perfNow = 5; // the person presses the fan key until Manual is selected
+    await sleep(400);
+    fs2 = (await req('GET', '/api/power')).json.fan;
+    ok(fs2.current?.key === null && fs2.current.value === 5, 'an unknown mode isn’t named before Manual is learned');
+    r = await req('POST', '/api/power/fan/manual/learn', {});
+    ok(r.status === 200 && r.json.value === 5, 'learning Manual remembers the number the laptop reported', JSON.stringify(r));
+    await sleep(400);
+    fs2 = (await req('GET', '/api/power')).json.fan;
+    ok(fs2.manual.learned && fs2.manual.value === 5 && fs2.current.key === 'manual', 'after learning, that mode shows as Manual');
+    for (const mode of ['silent', 'turbo', 'balanced', 'manual']) {
+      r = await req('POST', '/api/power/fan', { mode });
+      await sleep(350);
+      ok(r.status === 200 && r.json.fanMode && (await req('GET', '/api/power')).json.fan.current.key === mode, `switching to ${mode} works and shows as the current profile`, JSON.stringify(r));
+    }
+    laptop.perfNow = 1; // the fan key is pressed again: the panel follows
+    await sleep(400);
+    ok((await req('GET', '/api/power')).json.fan.current.key === 'turbo', 'a press of the fan key shows up as the current profile');
+    const dk = await req('GET', '/api/desk/fans');
+    ok(dk.json?.profile?.manualLearned === true && dk.json.profile.modes.map((m) => m.key).join() === 'silent,balanced,turbo,manual', 'the desk card gets four profiles and knows Manual is set up', JSON.stringify(dk.json?.profile));
+  } finally { clearInterval(standIn); }
 } catch (e) { fails++; console.error('FAIL threw', e); }
 finally { hub?.kill(); }
 console.log(fails ? `\n${fails} fan check(s) failed` : '\nAll fan checks passed');
