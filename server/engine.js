@@ -8,6 +8,8 @@
 // percents. Devices that would get under MIN_SHARE are dropped (the overhead isn't worth it) and the rest
 // renormalised. When a data size is given, no device is asked to hold more than half its free memory.
 
+import { adjust } from './hubhealth.js';
+
 export const KINDS = {
   cpu: 'CPU-heavy (uses all cores)',
   gpu: 'GPU-heavy (needs an NVIDIA GPU)',
@@ -102,8 +104,14 @@ export function recommend({ kind = 'cpu', workers, bytes = 0, observed = new Map
     for (const r of rows) r.weight = r.bench * r.cond.m;
   }
 
+  // What the device is doing right now (hot, already loaded, or its own availability settings say no): see hubhealth.js
+  for (const r of rows) {
+    r.adj = adjust(r.w.id);
+    if (r.adj.multiplier === 0) { excluded.push({ id: r.w.id, name: r.w.name, reason: r.adj.reason || 'Not available right now' }); r.weight = 0; r.skipNote = true; }
+    else r.weight *= r.adj.multiplier;
+  }
   let live = rows.filter((r) => r.weight > 0);
-  for (const r of rows) if (!(r.weight > 0)) excluded.push({ id: r.w.id, name: r.w.name, reason: 'Nothing to contribute for this kind of work' });
+  for (const r of rows) if (!(r.weight > 0) && !r.skipNote) excluded.push({ id: r.w.id, name: r.w.name, reason: 'Nothing to contribute for this kind of work' });
   if (!live.length) return { devices: [], excluded, notes: ['No device can take this kind of work right now.'], basis };
 
   // Share out the work by weight; when we know the data size, no device holds more than half its free memory.
@@ -143,6 +151,7 @@ export function recommend({ kind = 'cpu', workers, bytes = 0, observed = new Map
     if (kind === 'cpu') reasons.push(`CPU speed ${(r.bench / Math.max(1, Math.max(...live.map((x) => x.bench))) * 100).toFixed(0)}% of the fastest here`);
     if (r.obs > 0) reasons.push(`did ${r.obs.toFixed(2)} items/s on a similar task before`);
     reasons.push(...r.cond.why);
+    if (r.adj?.reason) reasons.push(r.adj.reason);
     const share = bytes > 0 ? (bytes * pct[i]) / 100 : 0;
     const fits = bytes > 0 ? share <= p.memFree * MEM_BUDGET + 1 : true;
     if (!fits) reasons.push('its share of the data is bigger than half its free memory');

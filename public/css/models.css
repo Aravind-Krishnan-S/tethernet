@@ -1,0 +1,51 @@
+/* Models tab. Tokens and base classes come from app.css. */
+
+.ml { display: grid; gap: 16px; }
+.ml-panel { padding: 16px; display: grid; gap: 12px; }
+.ml-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ml-head h2 { font-size: 16px; margin: 0; }
+.ml h3 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 4px 0 0; }
+.ml-lede { margin: 0; font-size: 13.5px; }
+.ml-devices { display: grid; gap: 18px; }
+.ml-dev { display: grid; gap: 6px; min-width: 0; }
+.ml-devhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ml-devmeta { font-size: 13px; margin-left: auto; }
+.ml-list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.ml-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-width: 0; background: var(--panel); }
+.ml-row + .ml-row { border-top: 1px solid var(--line); }
+.ml-rowmain { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ml-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ml-nametext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 550; }
+.ml-sub { font-size: 12.5px; overflow-wrap: anywhere; }
+.ml-empty { margin: 0; font-size: 13.5px; }
+.ml-badge { flex: none; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 20px; background: var(--sunken); color: var(--ink-2); border: 1px solid var(--line); }
+.ml-badge.ollama { color: var(--ink); }
+.ml-badge.ok { color: var(--good); }
+.ml-badge.bad { color: var(--bad); }
+.ml-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 13px; }
+.ml-searchrow { display: flex; align-items: center; gap: 8px; color: var(--ink-3); }
+.ml-searchrow .input { flex: 1; min-width: 0; }
+.ml-results, .ml-files, .ml-strip { display: grid; gap: 8px; }
+.ml-results:empty, .ml-files:empty, .ml-strip:empty { display: none; }
+.ml-pick { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: grid; gap: 2px; cursor: pointer; padding: 2px 0; }
+.ml-pick:hover .ml-nametext, .ml-pick.on .ml-nametext { text-decoration: underline; }
+.ml-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.ml-hint.good { color: var(--good); }
+.ml-hint.warn { color: var(--warn); }
+.ml-hint.bad { color: var(--bad); }
+.ml-dl { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ml-dltop { display: flex; align-items: center; gap: 10px; justify-content: space-between; min-width: 0; }
+.ml-bar { height: 8px; border-radius: 8px; background: var(--sunken); overflow: hidden; }
+.ml-bar > span { display: block; height: 100%; background: var(--focus); border-radius: 8px; transition: width 0.4s linear; }
+.ml-stat { font-size: 12.5px; }
+.ml-dlerr { font-size: 13px; color: var(--bad); }
+.ml-err { margin: 0; }
+.ml-folder { font-size: 12.5px; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .ml-panel { padding: 12px; }
+  .ml-row { flex-wrap: wrap; }
+  .ml-devmeta { margin-left: 0; width: 100%; }
+  .ml-confirm { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .ml-bar > span { transition: none; } }

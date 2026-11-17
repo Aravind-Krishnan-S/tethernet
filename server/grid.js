@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { getSetting, setSetting } from './db.js';
 import { workers } from './hub.js';
+import { extraModelDirs } from './modellib.js';
 
 const err = (status, message) => Object.assign(new Error(message), { status });
 const now = () => Date.now();
@@ -92,7 +93,7 @@ export function modelFiles() {
       list.push({ id: `ollama:${name}`, name, source: 'Ollama', file: blob, size: fs.statSync(blob).size });
     } catch {}
   });
-  const dirs = [path.join(os.homedir(), '.lmstudio', 'models'), path.join(os.homedir(), '.cache', 'lm-studio', 'models'), ...getSetting('grid.modelDirs', [])];
+  const dirs = [path.join(os.homedir(), '.lmstudio', 'models'), path.join(os.homedir(), '.cache', 'lm-studio', 'models'), ...getSetting('grid.modelDirs', []), ...extraModelDirs()];
   for (const dir of dirs) {
     walk(dir, 4, (file) => {
       const base = path.basename(file);

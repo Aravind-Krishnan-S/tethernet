@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "public/js/views/ai.js": {
-    "mtime": 1794229367.441116,
-    "seen": 1794229939.7375727,
-    "ast_hash": "ccef126aa8fc4c430c927e1e7dcd5539",
+    "mtime": 1794914274.5602047,
+    "seen": 1794914929.2790067,
+    "ast_hash": "7ca7fa4b17c99eb6bdd1c64a469d71a8",
     "semantic_hash": ""
   },
   "public/js/views/apps.js": {
@@ -90,15 +90,15 @@
     "semantic_hash": ""
   },
   "public/js/views/hub.js": {
-    "mtime": 1794204151.6131463,
-    "seen": 1794204469.0331707,
-    "ast_hash": "e294f585c062c42b055bbc1f7a419474",
+    "mtime": 1794914283.5976863,
+    "seen": 1794914929.2790067,
+    "ast_hash": "b8d0d74c36962b6f0fce84749e5536de",
     "semantic_hash": ""
   },
   "public/js/views/live.js": {
-    "mtime": 1794859494.9737277,
-    "seen": 1794859904.707738,
-    "ast_hash": "a8b5c51fa013b3a8a68f80f11b2f6cf3",
+    "mtime": 1794861575.0085406,
+    "seen": 1794914929.2790067,
+    "ast_hash": "4dc27df3c82343f4a5c3d2cfd384f06f",
     "semantic_hash": ""
   },
   "public/js/views/more.js": {
@@ -168,15 +168,15 @@
     "semantic_hash": ""
   },
   "server/hub.js": {
-    "mtime": 1794204151.8677442,
-    "seen": 1794204469.0331707,
-    "ast_hash": "af2845fc07cfd9df52d21d3b731dee07",
+    "mtime": 1794914274.5561812,
+    "seen": 1794914929.2790067,
+    "ast_hash": "585eb2e8d01ebae6aeb863b593bc96a5",
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794848837.630645,
-    "seen": 1794856857.508958,
-    "ast_hash": "d5e1466a6ffe05f8be8aaa4f4465f9f9",
+    "mtime": 1794914274.5561812,
+    "seen": 1794914929.2790067,
+    "ast_hash": "8c8a116694146114cdd258842d4ba68c",
     "semantic_hash": ""
   },
   "server/localworker.js": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "worker/tether-worker.js": {
-    "mtime": 1794229033.0347414,
-    "seen": 1794229939.7375727,
-    "ast_hash": "52bb8b849ee87a98517b0487c78fc200",
+    "mtime": 1794914274.5577185,
+    "seen": 1794914929.2790067,
+    "ast_hash": "72a394d794c1eb0a89d7de77fe95adc8",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "server/desk/native/helper.cs": {
-    "mtime": 1794859750.2209923,
-    "seen": 1794859904.707738,
-    "ast_hash": "23c9060b583449d3fd3ed8090a573055",
+    "mtime": 1794913706.2651832,
+    "seen": 1794914929.2790067,
+    "ast_hash": "1a680a5d9c17c96aac057d1a35dbae0c",
     "semantic_hash": ""
   },
   "server/desk/native/portable.js": {
@@ -1529,12 +1529,6 @@
     "ast_hash": "5d976cf772e722d5fa2f2c26ca19f7ae",
     "semantic_hash": ""
   },
-  "public/js/views/nowplaying.js": {
-    "mtime": 1794859771.4898064,
-    "seen": 1794859904.707738,
-    "ast_hash": "12b69bb1a293f1122f564ef4567df449",
-    "semantic_hash": ""
-  },
   "server/desk/artlookup.js": {
     "mtime": 1794857624.375158,
     "seen": 1794857816.5263667,
@@ -1563,6 +1557,72 @@
     "mtime": 1794857645.753449,
     "seen": 1794857816.5263667,
     "ast_hash": "369a6b270b556e50900312ad2134e928",
+    "semantic_hash": ""
+  },
+  "public/js/views/health.js": {
+    "mtime": 1794914716.1821208,
+    "seen": 1794914929.2790067,
+    "ast_hash": "2e6812150616487010dc21dfd70cf74e",
+    "semantic_hash": ""
+  },
+  "public/js/views/models.js": {
+    "mtime": 1794914932.2313867,
+    "seen": 1794915054.5294218,
+    "ast_hash": "4de52d8cb4ec3732b12eb8ec56db34ae",
+    "semantic_hash": ""
+  },
+  "public/js/views/training.js": {
+    "mtime": 1794914269.7003758,
+    "seen": 1794914929.2790067,
+    "ast_hash": "180eafb547a5a02ecdbaefaf640ad988",
+    "semantic_hash": ""
+  },
+  "server/hubhealth.js": {
+    "mtime": 1794914595.7783659,
+    "seen": 1794914929.2790067,
+    "ast_hash": "32032660619e19e23db4c37f154f988b",
+    "semantic_hash": ""
+  },
+  "server/modellib.js": {
+    "mtime": 1794914849.6510298,
+    "seen": 1794914929.2790067,
+    "ast_hash": "16c86b81a38ecdc61dbf86af9ad6f883",
+    "semantic_hash": ""
+  },
+  "server/training.js": {
+    "mtime": 1794914939.2251022,
+    "seen": 1794915054.5304143,
+    "ast_hash": "fb14718ff92f891dce4ccd389d84b71f",
+    "semantic_hash": ""
+  },
+  "test/hub-health.test.mjs": {
+    "mtime": 1794914794.8594167,
+    "seen": 1794914929.2790067,
+    "ast_hash": "41771db2ce369d7ff5cf8a0afa9512ab",
+    "semantic_hash": ""
+  },
+  "test/models.test.mjs": {
+    "mtime": 1794914861.3449028,
+    "seen": 1794914929.2790067,
+    "ast_hash": "2ac45d854c50c16497e5d7f8665947d6",
+    "semantic_hash": ""
+  },
+  "worker/health.js": {
+    "mtime": 1794914620.7961433,
+    "seen": 1794914929.2790067,
+    "ast_hash": "05f9c9e87459d5f14ab0bda76166adfa",
+    "semantic_hash": ""
+  },
+  "worker/scan-models.js": {
+    "mtime": 1794914571.1721175,
+    "seen": 1794914929.2790067,
+    "ast_hash": "96faf2adceafed8951ce95d21fb66628",
+    "semantic_hash": ""
+  },
+  "docs/HUB-AI.md": {
+    "mtime": 1794914439.7510223,
+    "seen": 1794914929.2790067,
+    "ast_hash": "26959cc47910ef3bb19dad0fc5e3dd4a",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

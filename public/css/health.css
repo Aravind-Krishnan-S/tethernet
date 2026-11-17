@@ -1,0 +1,73 @@
+/* Device health cards and the availability editor (Hub tab). Uses the tokens from app.css, so both themes work. */
+
+.hc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; padding: 0 16px 16px; }
+.hc-empty { padding: 0 16px 16px; }
+.hc-card { display: grid; gap: 12px; align-content: start; padding: 14px; min-width: 0; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); }
+.hc-card.offline .hc-gauges, .hc-card.offline .hc-spark-wrap { opacity: 0.55; }
+
+.hc-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hc-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-plat { margin-left: auto; flex: none; }
+.hc-state { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.hc-state .badge { flex: none; }
+.hc-state.ok .badge { color: var(--good-ink); border-color: var(--good); }
+.hc-state.paused .badge { color: var(--ink); border-color: var(--warn); background: color-mix(in srgb, var(--warn), transparent 85%); }
+.hc-state .why { min-width: 0; overflow-wrap: anywhere; padding-top: 1px; }
+
+.hc-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.hg { display: grid; gap: 4px; min-width: 0; }
+.hg[hidden] { display: none; }
+.hg-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
+.hg-top b { font-weight: 600; color: var(--ink); flex: none; }
+.hg-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); text-align: right; }
+.hg-bar { height: 8px; border-radius: 8px; background: var(--sunken); border: 1px solid var(--line); overflow: hidden; }
+.hg-bar span { display: block; height: 100%; width: 0; background: var(--cpu); border-radius: 8px; transition: width 400ms var(--ease), background-color 200ms; }
+.hg.mem .hg-bar span { background: var(--mem); }
+.hg.gpu .hg-bar span { background: var(--gpu-a); }
+.hg.disk .hg-bar span { background: var(--axis); }
+.hg.warn .hg-bar span { background: var(--warn); }
+.hg.hot .hg-bar span { background: var(--bad); }
+
+.hc-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hc-bolt { width: 13px; height: 13px; color: var(--good-ink); }
+.hc-spark-wrap { display: grid; gap: 4px; }
+.hc-spark-wrap small { color: var(--ink-3); font-size: 12px; }
+.hc-spark { width: 100%; height: 34px; display: block; color: var(--cpu); }
+.hc-spark .area { fill: currentColor; opacity: 0.12; stroke: none; }
+.hc-spark .line { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hc-none { color: var(--ink-3); font-size: 13px; }
+
+/* availability editor */
+.hc-edit { border-top: 1px solid var(--line); padding-top: 10px; }
+.hc-edit > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 8px; list-style: none; min-height: 28px; }
+.hc-edit > summary::-webkit-details-marker { display: none; }
+.hc-edit > summary::before { content: "▸"; color: var(--ink-3); transition: rotate 160ms; }
+.hc-edit[open] > summary::before { rotate: 90deg; }
+.hc-edit > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.hc-edit .custom { font-weight: 500; color: var(--ink-3); font-size: 12.5px; }
+.hc-form { display: grid; gap: 12px; padding-top: 10px; }
+.hc-row { display: grid; gap: 4px; }
+.hc-row label.lbl { font-size: 13px; font-weight: 550; color: var(--ink-2); }
+.hc-row .hint { font-size: 12px; color: var(--ink-3); }
+.hc-num { display: flex; align-items: center; gap: 8px; }
+.hc-num .input { width: 96px; min-height: 38px; }
+.hc-num span { font-size: 13px; color: var(--ink-3); }
+.hc-quiet { display: grid; gap: 8px; }
+.hc-q { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.hc-days { display: flex; flex-wrap: wrap; gap: 4px; }
+.hc-day { min-width: 38px; min-height: 32px; padding: 0 6px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--raised); color: var(--ink-2); font-size: 12.5px; font-weight: 550; cursor: pointer; }
+.hc-day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.hc-day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hc-times { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); }
+.hc-times .input { width: 120px; min-height: 38px; }
+.hc-times .btn { margin-left: auto; }
+.hc-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hc-actions .unsaved { font-size: 12.5px; color: var(--ink-3); }
+
+@media (max-width: 520px) {
+  .hc-gauges { grid-template-columns: 1fr; }
+  .hc-grid { padding: 0 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-bar span, .hc-edit > summary::before { transition: none; }
+}
