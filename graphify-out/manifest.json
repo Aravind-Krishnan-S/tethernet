@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "server/engine.js": {
-    "mtime": 1794204151.819983,
-    "seen": 1794204469.0331707,
-    "ast_hash": "2f533cc603a9a13adf9209051eb45535",
+    "mtime": 1794915054.6836505,
+    "seen": 1794915862.1575255,
+    "ast_hash": "8bd6671849bb0d78174a5207eee6227e",
     "semantic_hash": ""
   },
   "server/files.js": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794857645.853487,
-    "seen": 1794857816.5263667,
-    "ast_hash": "69da39fc0dd7c792f46de0118baa6c48",
+    "mtime": 1794915929.6353126,
+    "seen": 1794916138.5564864,
+    "ast_hash": "d3f055dc38eeeaffebd1bb7eab5e9615",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -1080,9 +1080,9 @@
     "semantic_hash": ""
   },
   "server/grid.js": {
-    "mtime": 1794229207.8135262,
-    "seen": 1794229939.7375727,
-    "ast_hash": "a51dfc27643cb450c03e576707a2061a",
+    "mtime": 1794915161.7875986,
+    "seen": 1794915862.1575255,
+    "ast_hash": "297e4216aa84bf0935af3f7ec0854614",
     "semantic_hash": ""
   },
   "test/grid.test.mjs": {
@@ -1572,9 +1572,9 @@
     "semantic_hash": ""
   },
   "public/js/views/training.js": {
-    "mtime": 1794914269.7003758,
-    "seen": 1794914929.2790067,
-    "ast_hash": "180eafb547a5a02ecdbaefaf640ad988",
+    "mtime": 1794915651.736483,
+    "seen": 1794915862.1575255,
+    "ast_hash": "1d1f050ab39098ea23edd2cef2dccab8",
     "semantic_hash": ""
   },
   "server/hubhealth.js": {
@@ -1590,9 +1590,9 @@
     "semantic_hash": ""
   },
   "server/training.js": {
-    "mtime": 1794914939.2251022,
-    "seen": 1794915054.5304143,
-    "ast_hash": "fb14718ff92f891dce4ccd389d84b71f",
+    "mtime": 1794915414.3681352,
+    "seen": 1794915862.1575255,
+    "ast_hash": "e05fc8d26531620b35f6033dd2e2f183",
     "semantic_hash": ""
   },
   "test/hub-health.test.mjs": {
@@ -1623,6 +1623,12 @@
     "mtime": 1794914439.7510223,
     "seen": 1794914929.2790067,
     "ast_hash": "26959cc47910ef3bb19dad0fc5e3dd4a",
+    "semantic_hash": ""
+  },
+  "test/training.test.mjs": {
+    "mtime": 1794915467.8017204,
+    "seen": 1794915862.1575255,
+    "ast_hash": "e720e271b2c4c78f051b59ec8c67b58b",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

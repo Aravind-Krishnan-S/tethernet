@@ -126,7 +126,7 @@ export function tokenize(text) {
   if (/[\r\n]/.test(text)) throw httpError(400, 'Put the command on one line (use a script file for several steps).');
   noControl(text, 'command');
   const out = [];
-  let cur = '', has = false, q = null;
+  let cur = '', has = false, quoted = false, q = null;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (q) {
@@ -134,15 +134,17 @@ export function tokenize(text) {
       if (q === '"' && c === '\\' && text[i + 1] === '"') { cur += '"'; i++; continue; }
       cur += c; continue;
     }
-    if (c === '"' || c === "'") { q = c; has = true; continue; }
-    if (c === '\\' && text[i + 1] === '"') { cur += '"'; i++; has = true; continue; }
-    if (c === ' ' || c === '\t') { if (has || cur) { out.push({ text: cur, quoted: has }); cur = ''; has = false; } continue; }
+    if (c === '"' || c === "'") { q = c; has = true; quoted = true; continue; }
+    if (c === '\\' && text[i + 1] === '"') { cur += '"'; i++; has = true; quoted = true; continue; }
+    if (c === ' ' || c === '\t') { if (has) { out.push({ text: cur, quoted }); cur = ''; has = false; quoted = false; } continue; }
     cur += c; has = true;
   }
   if (q) throw httpError(400, `The command has an opening ${q} quote that is never closed.`);
-  if (has || cur) out.push({ text: cur, quoted: has });
+  if (has) out.push({ text: cur, quoted });
   for (const t of out) {
-    if (!t.quoted && OPERATORS.has(t.text)) throw httpError(400, `“${t.text}” isn't allowed: a run starts one program. Put pipes and several steps in a script file and run that.`);
+    if (!t.quoted && (OPERATORS.has(t.text) || /[;|&<>]/.test(t.text))) {
+      throw httpError(400, `“${t.text}” isn't allowed: a run starts one program. Put pipes and several steps in a script file and run that (or put the text in quotes if you meant it literally).`);
+    }
   }
   return out.map((t) => t.text);
 }
@@ -430,6 +432,7 @@ async function create(body) {
   if (body.goal === 'max') run.goal = 'max';
 
   if (mode === 'ddp') {
+    ddpScript(words); // fail early with the plain message
     const masterId = String(body.master || devs[0].id);
     const mi = run.devices.indexOf(masterId);
     if (mi < 0) throw httpError(400, 'The master has to be one of the chosen devices.');
@@ -449,7 +452,6 @@ async function create(body) {
       run.masterHost = await addressOf(devs[0]);
       if (!run.masterHost) throw httpError(400, `Tethernet doesn't know ${devs[0].name}'s Tailscale address. Name its worker like the device in Tailscale, check Tailscale is running here, or type the master address yourself.`);
     }
-    ddpScript(words); // fail early with the plain message
     run.jobs = devs.map((w, i) => jobRecord({ worker: w.id, name: w.name, rank: i, label: `rank ${i}` }));
   } else if (mode === 'shards') {
     run.jobs = devs.map((w, i) => jobRecord({ worker: w.id, name: w.name, rank: i, label: `shard ${i + 1}/${devs.length}` }));
