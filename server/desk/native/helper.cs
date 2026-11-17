@@ -303,6 +303,48 @@ namespace TetherDesk
             catch { return false; }
         }
 
+        // The name of any button, link or tab of Apple Music that occupies this screen pixel, or null when there is none. The click
+        // must only ever land on the progress bar, never on Next, Previous, Play or anything else near it. (Windows automation's own
+        // "what is under this pixel" cannot be used: it sees through the nearly invisible window.)
+        static string ControlAt(AutomationElement slider, int x, int y)
+        {
+            try
+            {
+                var top = slider;
+                for (var up = TreeWalker.ControlViewWalker.GetParent(top); up != null && up != AutomationElement.RootElement; up = TreeWalker.ControlViewWalker.GetParent(top)) top = up;
+                var kinds = new Condition[] {
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button), new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.SplitButton),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink), new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem), new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.RadioButton) };
+                foreach (AutomationElement e in top.FindAll(TreeScope.Descendants, new OrCondition(kinds)))
+                {
+                    var r = e.Current.BoundingRectangle;
+                    if (!r.IsEmpty && x >= r.Left && x <= r.Right && y >= r.Top && y <= r.Bottom)
+                        return e.Current.ControlType.ProgrammaticName.Replace("ControlType.", "") + " '" + e.Current.Name + "' id='" + e.Current.AutomationId + "'";
+                }
+            }
+            catch (Exception ex) { return "could not check (" + ex.Message + ")"; }
+            return null;
+        }
+
+        // A window that was just restored or brought forward still moves for a moment; the click must not use a rectangle read mid-way.
+        static System.Windows.Rect StableRect()
+        {
+            var last = System.Windows.Rect.Empty; var same = 0;
+            for (var i = 0; i < 25; i++)
+            {
+                var s = Slider();
+                var r = s == null ? System.Windows.Rect.Empty : s.Current.BoundingRectangle;
+                // a minimized window reports a slider thousands of pixels off screen: that is not a position to click
+                var v = System.Windows.Forms.SystemInformation.VirtualScreen;
+                var onScreen = !r.IsEmpty && r.X + r.Width / 2 >= v.Left && r.X + r.Width / 2 < v.Right && r.Y + r.Height / 2 >= v.Top && r.Y + r.Height / 2 < v.Bottom;
+                if (onScreen && r == last) { if (++same >= 2) return r; } else { same = 0; last = onScreen ? r : System.Windows.Rect.Empty; }
+                Thread.Sleep(80);
+            }
+            return System.Windows.Rect.Empty;
+        }
+
         static AutomationElement Slider()
         {
             foreach (var p in Process.GetProcessesByName("AppleMusic"))
@@ -380,16 +422,21 @@ namespace TetherDesk
                 }
                 var slider = Slider();
                 if (slider == null) return "slider vanished";
-                var r = slider.Current.BoundingRectangle;
+                var r = StableRect();
                 if (r.IsEmpty || r.Width < 50) return "slider rectangle " + r;
                 // The slider's own length (in seconds) is the truth for what is on screen: Windows can still report the previous
                 // track's length for a moment after a track change.
                 var lenSec = durMs / 1000.0;
                 try { object pat; if (slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out pat)) { var mx = ((RangeValuePattern)pat).Current.Maximum; if (mx > 1) lenSec = mx; } } catch { }
-                var frac = Math.Max(0.0, Math.Min(1.0, (ms / 1000.0) / lenSec));
+                // never click the very end of the bar: that ends the track and starts the next one
+                var frac = Math.Max(0.0, Math.Min(0.985, (ms / 1000.0) / lenSec));
                 var pt = new POINT { X = (int)(r.X + 2 + (r.Width - 4) * frac), Y = (int)(r.Y + r.Height / 2) };
+                // Apple Music may still be settling in front: look a few times before giving up
                 var hit = WindowFromPoint(pt);
+                for (var tries = 0; tries < 6 && (hit == IntPtr.Zero || !IsAppleMusic(GetAncestor(hit, 2))); tries++) { Thread.Sleep(80); hit = WindowFromPoint(pt); }
                 if (hit == IntPtr.Zero || !IsAppleMusic(GetAncestor(hit, 2))) return "something else is at " + pt.X + "," + pt.Y; // something else is on top there: do not click
+                var blocker = ControlAt(slider, pt.X, pt.Y);
+                if (blocker != null) return "a control is in the way at " + pt.X + "," + pt.Y + ": " + blocker; // a button or link: do not click
                 SetCursorPos(pt.X, pt.Y); moved = true;
                 Thread.Sleep(30);
                 RemoteInput.Button(0, true); Thread.Sleep(35); RemoteInput.Button(0, false);
