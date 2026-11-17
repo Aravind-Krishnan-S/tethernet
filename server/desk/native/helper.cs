@@ -256,6 +256,33 @@ namespace TetherDesk
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int index);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int index, int value);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+        [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr rect, IntPtr rgn, uint flags);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+        static IntPtr MainWindow()
+        {
+            foreach (var p in Process.GetProcessesByName("AppleMusic")) { try { if (p.MainWindowHandle != IntPtr.Zero) return p.MainWindowHandle; } catch { } }
+            return IntPtr.Zero;
+        }
+
+        // While the click happens the window is made see-through (1/255), so it never shows on the display; it still takes the click.
+        static int MakeInvisible(IntPtr h)
+        {
+            var ex = GetWindowLong(h, -20);
+            if ((ex & 0x80000) == 0) SetWindowLong(h, -20, ex | 0x80000);
+            return SetLayeredWindowAttributes(h, 0, 1, 2) ? ex : -1; // the original style, or -1 if it did not work
+        }
+        static void Restore(IntPtr h, int originalEx)
+        {
+            SetLayeredWindowAttributes(h, 0, 255, 2);
+            if (originalEx != -1) SetWindowLong(h, -20, originalEx);
+            RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0100); // invalidate, repaint now, all children
+        }
 
         static AutomationElement Slider()
         {
@@ -310,6 +337,7 @@ namespace TetherDesk
             var prevWindow = GetForegroundWindow();
             POINT prevCursor; GetCursorPos(out prevCursor);
             var moved = false;
+            var hidden = IntPtr.Zero; var hiddenEx = -1; var minimizedBefore = IntPtr.Zero;
             try
             {
                 // never jump in while you are using the PC: wait for a quiet moment (up to 3 s), else give up
@@ -317,7 +345,14 @@ namespace TetherDesk
                 if (Slider() == null) return "no slider";
                 if (!IsAppleMusic(GetForegroundWindow()))
                 {
-                    Windows.Focus("AppleMusic");
+                    // Apple Music is behind something: bring it forward, but invisibly
+                    var am = MainWindow();
+                    if (am == IntPtr.Zero) return "no Apple Music window";
+                    hiddenEx = MakeInvisible(am); if (hiddenEx != -1) hidden = am;
+                    // only a minimized window is restored: a maximized one must stay maximized (SW_RESTORE would shrink it)
+                    if (IsIconic(am)) { minimizedBefore = am; ShowWindow(am, 9); }
+                    keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); // an Alt tap lets us take the foreground
+                    SetForegroundWindow(am);
                     for (var i = 0; i < 12 && !IsAppleMusic(GetForegroundWindow()); i++) Thread.Sleep(60);
                     if (!IsAppleMusic(GetForegroundWindow())) return "could not bring Apple Music forward";
                     Thread.Sleep(120); // let it lay itself out
@@ -344,6 +379,8 @@ namespace TetherDesk
             {
                 if (moved) SetCursorPos(prevCursor.X, prevCursor.Y);
                 if (prevWindow != IntPtr.Zero && !IsAppleMusic(prevWindow)) { Thread.Sleep(60); SetForegroundWindow(prevWindow); }
+                if (hidden != IntPtr.Zero) { Thread.Sleep(40); Restore(hidden, hiddenEx); }
+                if (minimizedBefore != IntPtr.Zero) ShowWindow(minimizedBefore, 6); // it was minimized: minimize it again
                 if (oldCtx != IntPtr.Zero) SetThreadDpiAwarenessContext(oldCtx);
             }
         }
