@@ -261,6 +261,9 @@ namespace TetherDesk
         [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
         [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr rect, IntPtr rgn, uint flags);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
@@ -282,6 +285,22 @@ namespace TetherDesk
             SetLayeredWindowAttributes(h, 0, 255, 2);
             if (originalEx != -1) SetWindowLong(h, -20, originalEx);
             RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0100); // invalidate, repaint now, all children
+        }
+
+        // True when Apple Music's slider is already on screen with nothing over it: then no window needs to move at all.
+        static bool SliderClickableInPlace()
+        {
+            try
+            {
+                var slider = Slider();
+                if (slider == null) return false;
+                var r = slider.Current.BoundingRectangle;
+                if (r.IsEmpty || r.Width < 50) return false;
+                var pt = new POINT { X = (int)(r.X + r.Width / 2), Y = (int)(r.Y + r.Height / 2) };
+                var hit = WindowFromPoint(pt);
+                return hit != IntPtr.Zero && IsAppleMusic(GetAncestor(hit, 2));
+            }
+            catch { return false; }
         }
 
         static AutomationElement Slider()
@@ -337,17 +356,19 @@ namespace TetherDesk
             var prevWindow = GetForegroundWindow();
             POINT prevCursor; GetCursorPos(out prevCursor);
             var moved = false;
-            var hidden = IntPtr.Zero; var hiddenEx = -1; var minimizedBefore = IntPtr.Zero;
+            var hidden = IntPtr.Zero; var hiddenEx = -1; var minimizedBefore = IntPtr.Zero; var aboveBefore = IntPtr.Zero; var zWindow = IntPtr.Zero;
             try
             {
                 // never jump in while you are using the PC: wait for a quiet moment (up to 3 s), else give up
                 for (var waited = 0; IdleMs() < 1200; waited += 150) { if (waited > 3000) return "you were using the PC"; Thread.Sleep(150); }
                 if (Slider() == null) return "no slider";
-                if (!IsAppleMusic(GetForegroundWindow()))
+                if (!IsAppleMusic(GetForegroundWindow()) && !SliderClickableInPlace())
                 {
                     // Apple Music is behind something: bring it forward, but invisibly
                     var am = MainWindow();
                     if (am == IntPtr.Zero) return "no Apple Music window";
+                    aboveBefore = GetWindow(am, 3); // GW_HWNDPREV: the window directly above it (none if it was on top)
+                    zWindow = am;
                     hiddenEx = MakeInvisible(am); if (hiddenEx != -1) hidden = am;
                     // only a minimized window is restored: a maximized one must stay maximized (SW_RESTORE would shrink it)
                     if (IsIconic(am)) { minimizedBefore = am; ShowWindow(am, 9); }
@@ -379,8 +400,14 @@ namespace TetherDesk
             {
                 if (moved) SetCursorPos(prevCursor.X, prevCursor.Y);
                 if (prevWindow != IntPtr.Zero && !IsAppleMusic(prevWindow)) { Thread.Sleep(60); SetForegroundWindow(prevWindow); }
-                if (hidden != IntPtr.Zero) { Thread.Sleep(40); Restore(hidden, hiddenEx); }
-                if (minimizedBefore != IntPtr.Zero) ShowWindow(minimizedBefore, 6); // it was minimized: minimize it again
+                if (zWindow != IntPtr.Zero)
+                {
+                    // Back where it was in the window stack. Without this, Apple Music stays on top of the desktop (nothing
+                    // sits above the desktop to push it back). It is still see-through here, so none of this shows.
+                    if (minimizedBefore != IntPtr.Zero) ShowWindow(minimizedBefore, 6);
+                    else if (aboveBefore != IntPtr.Zero && IsWindow(aboveBefore)) SetWindowPos(zWindow, aboveBefore, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // NOSIZE|NOMOVE|NOACTIVATE: directly behind the window that was above it
+                }
+                if (hidden != IntPtr.Zero) { Thread.Sleep(60); Restore(hidden, hiddenEx); }
                 if (oldCtx != IntPtr.Zero) SetThreadDpiAwarenessContext(oldCtx);
             }
         }
