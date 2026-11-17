@@ -20,6 +20,9 @@ import * as power from './power.js';
 import * as tiles from './tiles.js';
 import * as grid from './grid.js';
 import * as remote from './remote/index.js';
+import * as hubHealth from './hubhealth.js';
+import * as modelLib from './modellib.js';
+import * as training from './training.js';
 import * as desk from './desk/index.js';
 import * as spotify from './desk/integrations/spotify.js';
 import QRCode from 'qrcode';
@@ -139,6 +142,7 @@ const routes = {
     audit('session', body.all ? 'signed out other devices' : 'signed out a device', null, auth.clientIp(req));
     return { ok: true, revoked: n };
   },
+  ...hubHealth.routes, ...modelLib.routes, ...training.routes,
   'GET /api/remote/info': async () => remote.info(),
   'POST /api/remote/settings': async (req, res, b) => { const r = remote.saveSettings(b || {}); audit('session', 'remote desktop settings changed', JSON.stringify(r), auth.clientIp(req)); return r; },
   'GET /api/security/settings': async () => ({ ipGeo: !!getSetting('ipGeo', false) }),
@@ -292,6 +296,7 @@ const bearerRoutes = {
   'POST /api/worker/poll': async (req, res, b) => {
     const w = hub.authWorker(req);
     ai.report(w, b.info); hub.setFans(w.id, b.info?.fans); grid.report(w, b.info?.grid);
+    hubHealth.record(w, b.info?.health); modelLib.recordInventory(w, b.info?.models);
     return { ...hub.poll(w, b), grid: grid.instruction(w) };
   },
   'POST /api/worker/ai/next': async (req) => ai.next(hub.authWorker(req)),

@@ -1,6 +1,7 @@
 import { h, icon, clear, api, toast, busy, ago, bytes, copyText, store } from '../lib.js';
+import { createModels } from './models.js';
 
-const TABS = [['chat', 'Chat'], ['sharing', 'Sharing'], ['grid', 'Big models'], ['connect', 'Connect']];
+const TABS = [['chat', 'Chat'], ['sharing', 'Sharing'], ['grid', 'Big models'], ['models', 'Models'], ['connect', 'Connect']];
 
 const PROVIDER = { ollama: 'Ollama', lmstudio: 'LM Studio', llamacpp: 'llama.cpp', koboldcpp: 'KoboldCpp', jan: 'Jan', vllm: 'vLLM', textgen: 'text-generation-webui / TabbyAPI', gpt4all: 'GPT4All', localai: 'LocalAI', openai: 'OpenAI-compatible server' };
 const providerName = (k) => PROVIDER[k] || k;
@@ -14,15 +15,17 @@ export function mount(main) {
   const segBtns = TABS.map(([k, label]) => h('button', { 'aria-pressed': String(k === tab), onclick: () => { tab = k; store.set('aiTab', k); apply(); } }, label));
   seg.append(...segBtns);
 
-  const chatEl = h('div'), sharingEl = h('div'), gridEl = h('div'), connectEl = h('div');
+  const modelsUi = createModels();
+  const chatEl = h('div'), sharingEl = h('div'), gridEl = h('div'), modelsEl = modelsUi.el, connectEl = h('div');
   main.append(h('div', { class: 'view' },
     h('div', { class: 'view-head' }, h('div', null, h('h1', null, 'AI'),
       h('div', { class: 'sub' }, h('span', null, 'Use the AI models running on your devices, from any of your devices.'))), h('div', { class: 'actions' }, seg)),
-    chatEl, sharingEl, gridEl, connectEl));
+    chatEl, sharingEl, gridEl, modelsEl, connectEl));
 
   function apply() {
     segBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(TABS[i][0] === tab)));
-    chatEl.hidden = tab !== 'chat'; sharingEl.hidden = tab !== 'sharing'; gridEl.hidden = tab !== 'grid'; connectEl.hidden = tab !== 'connect';
+    chatEl.hidden = tab !== 'chat'; sharingEl.hidden = tab !== 'sharing'; gridEl.hidden = tab !== 'grid'; modelsEl.hidden = tab !== 'models'; connectEl.hidden = tab !== 'connect';
+    if (tab === 'models') modelsUi.activate();
     if (tab === 'grid') refreshGrid();
   }
 

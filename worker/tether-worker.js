@@ -53,6 +53,11 @@ const have = (cmd, a = ['--version']) => { try { return spawnSync(cmd, a, { wind
 const PYTHON = [WIN ? 'python' : 'python3', 'python'].find((p) => have(p));
 const SHELLS = WIN ? ['powershell', 'cmd'] : ['sh'];
 if (PYTHON) SHELLS.push('python');
+// Optional plugins that live next to this file; a worker started without them simply reports nothing extra.
+const plugin = async (file, fn) => { try { const m = await import(new URL(file, import.meta.url)); return () => { try { return m[fn]() ?? undefined; } catch { return undefined; } }; } catch { return () => undefined; } };
+const collectHealth = await plugin('./health.js', 'collect');
+const scanModels = await plugin('./scan-models.js', 'scan');
+let modelsKey = '', modelsAt = 0;
 const INFO = { name: NAME, platform: process.env.PREFIX?.includes('com.termux') ? 'android' : process.platform, shells: SHELLS };
 
 function commandFor(shell, command) {
@@ -549,7 +554,10 @@ async function loop() {
       // The engines list is only sent when it changes (or every minute), not on every 2 s poll.
       const aiKey = JSON.stringify(aiEngines);
       const sendAi = SHARE_AI && (aiKey !== lastAiKey || Date.now() - lastAiAt > 60_000);
-      const info = { ...INFO, fans, ...(SHARE_AI ? { aiSharing: true } : {}), ...(sendAi ? { ai: { engines: aiEngines } } : {}), ...(SHARE_GRID ? { grid: gridInfo() } : {}) };
+      const health = collectHealth();
+      let models; // the (slow) model scan is sent when it changes, or every five minutes
+      if (Date.now() - modelsAt > 300_000) { models = scanModels(); modelsAt = Date.now(); const k = JSON.stringify(models ?? null); if (k === modelsKey) models = undefined; else modelsKey = k; }
+      const info = { ...INFO, ...(health ? { health } : {}), ...(models !== undefined ? { models } : {}), fans, ...(SHARE_AI ? { aiSharing: true } : {}), ...(sendAi ? { ai: { engines: aiEngines } } : {}), ...(SHARE_GRID ? { grid: gridInfo() } : {}) };
       const r = await call('/api/worker/poll', { info, running: [...running.keys()], want: running.size < SLOTS, profile: sending });
       if (sendAi) { lastAiKey = aiKey; lastAiAt = Date.now(); }
       syncGrid(r.grid);

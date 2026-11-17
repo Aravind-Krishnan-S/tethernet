@@ -1,5 +1,7 @@
 import { h, icon, clear, api, toast, busy, ago, copyText, osName, store } from '../lib.js';
 import { createDistribute } from './distribute.js';
+import { createHealth } from './health.js';
+import { createTraining } from './training.js';
 
 const STATUS_LABEL = { queued: 'Queued', running: 'Running', cancelling: 'Stopping…', done: 'Done', failed: 'Failed', cancelled: 'Cancelled' };
 const SHELL_LABEL = { auto: 'Default for the device', powershell: 'PowerShell', cmd: 'Command Prompt', sh: 'sh', python: 'Python' };
@@ -17,6 +19,8 @@ export function mount(main) {
   let openJob = null;
 
   const dist = createDistribute({ getState: () => st, refreshAll: () => refresh(), shells: ['auto', 'powershell', 'cmd', 'sh', 'python'] });
+  const health = createHealth({ getState: () => st, refreshAll: () => refresh() });
+  const trainingUi = createTraining({ getState: () => st, refreshAll: () => refresh() });
   let tasks = [];
   const statusEl = h('div');
   const workersEl = h('div');
@@ -84,7 +88,7 @@ export function mount(main) {
 
   main.append(h('div', { class: 'view' },
     h('div', { class: 'view-head' }, h('div', null, h('h1', null, 'Hub'), h('div', { class: 'sub' }, h('span', null, 'Share work across your devices. Jobs run on any device that has a worker.')))),
-    statusEl, runPanel, dist.form, dist.tasksSection,
+    statusEl, health.el, runPanel, dist.form, dist.tasksSection, trainingUi.el,
     h('section', { class: 'panel', 'aria-labelledby': 'w-h' },
       h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'w-h' }, 'Devices that can run jobs')), addBtn), addBox, workersEl),
     h('section', { class: 'panel', 'aria-labelledby': 'j-h' },
@@ -213,6 +217,7 @@ export function mount(main) {
     try { tasks = (await api('/api/tasks')).tasks; } catch {}
     if (!alive) return;
     renderStatus(); renderOptions(); renderWorkers(); renderJobs(); dist.update(st, tasks);
+    health.update(st); trainingUi.update(st);
     for (const id of expanded) loadJob(id);
   }
 
@@ -222,5 +227,5 @@ export function mount(main) {
     // Avoid rebuilding the lists while a confirm dialog or text selection is in play.
     if (!window.getSelection()?.toString()) refresh();
   }, 3000);
-  return () => { alive = false; clearInterval(timer); };
+  return () => { alive = false; clearInterval(timer); health.destroy(); trainingUi.destroy(); };
 }

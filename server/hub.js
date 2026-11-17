@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { db, getSetting, setSetting } from './db.js';
+import * as hubHealth from './hubhealth.js';
 
 const httpError = (status, message, extra) => Object.assign(new Error(message), { status, ...extra });
 const now = () => Date.now();
@@ -110,6 +111,7 @@ export function workers() {
     id: w.id, name: w.name, platform: w.platform, shells: JSON.parse(w.shells || '[]'), local: !!w.local,
     lastSeen: w.last_seen || null, online: role.active && now() - w.last_seen < ONLINE_MS, running: running.get(w.id) || 0,
     profile: w.profile ? JSON.parse(w.profile) : null, benchRequested: !!w.bench_requested, fans: freshFans(w.id),
+    ...hubHealth.decorate(w.id),
   }));
 }
 
@@ -134,7 +136,8 @@ export function poll(worker, { info = {}, running = [], want = true, profile = n
   for (const j of db.prepare("SELECT id FROM jobs WHERE worker_id = ? AND status = 'running'").all(worker.id)) {
     if (!mine.has(j.id)) lostOrRetry(j.id, 'The worker restarted while this was running.');
   }
-  if (!want) return { job: null, cancel, benchmark };
+  const gate = hubHealth.allowJobs(worker); // the device's own policy (schedule, battery, load) may say not now
+  if (!want || !gate.ok) return { job: null, cancel, benchmark };
 
   let job = null;
   db.exec('BEGIN IMMEDIATE');
