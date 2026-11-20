@@ -1,5 +1,6 @@
 /* global L */
 import { h, icon, clear, api, toast, busy, ago, distance, bytes, copyText, osIcon, osName, initials, store } from '../lib.js';
+import { createAccountPanel } from './tsaccount.js';
 import { geoAvailable, shareOnce, autoShareEnabled, setAutoShare } from '../geo.js';
 
 const SOURCE = {
@@ -33,6 +34,7 @@ const isDark = () => document.documentElement.dataset.theme === 'dark'
   || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
 
 export function mount(main) {
+  const account = createAccountPanel();
   let data = null;
   let alive = true;
   let map = null, tiles = null, layer = null;
@@ -62,7 +64,7 @@ export function mount(main) {
 
   const view = h('div', { class: 'view' },
     h('div', { class: 'view-head' }, h('div', null, h('h1', null, 'Devices'), sub), h('div', { class: 'actions' }, modeSeg, refreshBtn)),
-    shareBox,
+    account.el, shareBox,
     h('div', { class: 'dev-layout' }, listPanel, mapPanel));
   main.append(view);
 
@@ -286,5 +288,5 @@ export function mount(main) {
 
   load();
   const timer = setInterval(load, 30_000);
-  return () => { alive = false; clearInterval(timer); mq.removeEventListener('change', applyMode); window.removeEventListener('tether:theme', onTheme); map?.remove(); };
+  return () => { alive = false; account.destroy(); clearInterval(timer); mq.removeEventListener('change', applyMode); window.removeEventListener('tether:theme', onTheme); map?.remove(); };
 }

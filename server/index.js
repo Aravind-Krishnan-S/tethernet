@@ -23,6 +23,7 @@ import * as remote from './remote/index.js';
 import * as hubHealth from './hubhealth.js';
 import * as modelLib from './modellib.js';
 import * as training from './training.js';
+import * as netAccounts from './netaccounts.js';
 import * as desk from './desk/index.js';
 import * as spotify from './desk/integrations/spotify.js';
 import QRCode from 'qrcode';
@@ -142,7 +143,7 @@ const routes = {
     audit('session', body.all ? 'signed out other devices' : 'signed out a device', null, auth.clientIp(req));
     return { ok: true, revoked: n };
   },
-  ...hubHealth.routes, ...modelLib.routes, ...training.routes,
+  ...hubHealth.routes, ...modelLib.routes, ...training.routes, ...netAccounts.routes,
   'GET /api/remote/info': async () => remote.info(),
   'POST /api/remote/settings': async (req, res, b) => { const r = remote.saveSettings(b || {}); audit('session', 'remote desktop settings changed', JSON.stringify(r), auth.clientIp(req)); return r; },
   'GET /api/security/settings': async () => ({ ipGeo: !!getSetting('ipGeo', false) }),

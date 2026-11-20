@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "public/js/views/devices.js": {
-    "mtime": 1794217044.431769,
-    "seen": 1794217464.8311763,
-    "ast_hash": "227a8acf56bd4e6f39ae98d946496a98",
+    "mtime": 1795204872.4719837,
+    "seen": 1795205089.1604347,
+    "ast_hash": "9184a0fb8ff614f06d8b6c09e8cf271f",
     "semantic_hash": ""
   },
   "public/js/views/distribute.js": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1794914274.5561812,
-    "seen": 1794914929.2790067,
-    "ast_hash": "8c8a116694146114cdd258842d4ba68c",
+    "mtime": 1795204772.7454228,
+    "seen": 1795205089.1604347,
+    "ast_hash": "c316600ce16bc3c5d047ae94557e0096",
     "semantic_hash": ""
   },
   "server/localworker.js": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1794848185.4474976,
-    "seen": 1794856857.508958,
-    "ast_hash": "d82fbb5938e67853e55fc004bf336492",
+    "mtime": 1795205076.7252078,
+    "seen": 1795205089.1604347,
+    "ast_hash": "732ed2b5a0efde8aa427908f39876cbe",
     "semantic_hash": ""
   },
   "public/index.html": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "test/run.mjs": {
-    "mtime": 1794915929.6353126,
-    "seen": 1794916138.5564864,
-    "ast_hash": "d3f055dc38eeeaffebd1bb7eab5e9615",
+    "mtime": 1795204869.5831096,
+    "seen": 1795205089.1604347,
+    "ast_hash": "833a230dfaff2b2fc0d356fe46292b41",
     "semantic_hash": ""
   },
   "test/security.test.mjs": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "apps/net/main.go": {
-    "mtime": 1794217071.0576153,
-    "seen": 1794217464.8311763,
-    "ast_hash": "721baabe1902a06042c96639b8187bbd",
+    "mtime": 1795204563.203817,
+    "seen": 1795205089.1604347,
+    "ast_hash": "f246ad3e5cc588060f9785885450aea1",
     "semantic_hash": ""
   },
   "apps/net/mobile/mobile.go": {
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "apps/windows/src-tauri/src/main.rs": {
-    "mtime": 1794218021.814934,
-    "seen": 1794227864.6096315,
-    "ast_hash": "f3e3e4286b8ac4a26a487048395dd78a",
+    "mtime": 1795204706.0256157,
+    "seen": 1795205089.1604347,
+    "ast_hash": "b2d2cec060c511d7a90cfb032e861bfc",
     "semantic_hash": ""
   },
   "apps/windows/src-tauri/tauri.conf.json": {
@@ -1629,6 +1629,30 @@
     "mtime": 1794915467.8017204,
     "seen": 1794915862.1575255,
     "ast_hash": "e720e271b2c4c78f051b59ec8c67b58b",
+    "semantic_hash": ""
+  },
+  "apps/net/accounts.go": {
+    "mtime": 1795204563.059939,
+    "seen": 1795205089.1604347,
+    "ast_hash": "5739c7feb0e727182025b0f83dabbe2e",
+    "semantic_hash": ""
+  },
+  "public/js/views/tsaccount.js": {
+    "mtime": 1795204929.9484754,
+    "seen": 1795205089.1604347,
+    "ast_hash": "e2a77d2c03e6c5a9a3695bab8c2b3833",
+    "semantic_hash": ""
+  },
+  "server/netaccounts.js": {
+    "mtime": 1795204959.8291566,
+    "seen": 1795205089.1604347,
+    "ast_hash": "a640fcb13ee84d23892b6f23475ff4e8",
+    "semantic_hash": ""
+  },
+  "test/netaccounts.test.mjs": {
+    "mtime": 1795204948.5869792,
+    "seen": 1795205089.1604347,
+    "ast_hash": "d358aca15ddb2d92f83337460b6a35a9",
     "semantic_hash": ""
   },
   "apps/windows/package-lock.json": {

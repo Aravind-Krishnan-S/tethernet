@@ -1,0 +1,18 @@
+/* Tailscale account panel (Devices page) */
+.tsa { padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
+.tsa .panel-head { padding: 0; }
+.tsa-sub { margin: 2px 0 0; font-size: 13px; max-width: 60ch; }
+.tsa-body { display: grid; gap: 12px; }
+.tsa-current { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raised); }
+.tsa-current .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); flex: 0 0 auto; opacity: .6; }
+.tsa-current .dot.on { background: var(--good); opacity: 1; }
+.tsa-who { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.tsa-who strong, .tsa-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsa-who span { font-size: 13px; }
+.tsa-list { display: grid; gap: 8px; }
+.tsa-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); }
+.tsa-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.tsa-foot { display: flex; }
+.tsa-note { margin: 0; font-size: 13px; }
+.tsa-link { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@media (max-width: 520px) { .tsa-row, .tsa-current { flex-wrap: wrap; } .tsa-actions { width: 100%; justify-content: flex-end; } }

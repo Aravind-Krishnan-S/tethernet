@@ -86,6 +86,7 @@ func main() {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(st)
 		})
+		accountRoutes(mux, lc) // switching accounts: see accounts.go
 		log.Fatal(http.ListenAndServe(*statusAddr, mux))
 	}()
 

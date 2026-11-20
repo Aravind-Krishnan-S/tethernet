@@ -38,6 +38,17 @@ fn device_name() -> String {
     format!("tethernet-{}", clean.trim_matches('-'))
 }
 
+/// A random secret shared by the sidecar and the hub (and nobody else) so that only the hub can switch Tailscale accounts.
+/// `RandomState` is seeded from the operating system's random source for every new instance.
+fn control_token() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    (0..4).map(|_| {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_u64(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0));
+        format!("{:016x}", h.finish())
+    }).collect()
+}
+
 fn free_port() -> Result<u16, String> {
     std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map(|a| a.port()).map_err(|e| e.to_string())
 }
@@ -51,9 +62,11 @@ fn start(app: &AppHandle) -> Result<(), String> {
     // (ASUS Armoury Crate, for one, listens on 7778).
     let (status_port, proxy_port) = (free_port()?, free_port()?);
     std::fs::create_dir_all(data.join("tailscale")).map_err(|e| e.to_string())?;
+    let token = control_token();
 
     // 1. Tailscale, built in.
     let mut net = hidden(&mut Command::new(exe_dir.join("tethernet-net.exe")))
+        .env("TETHER_NET_TOKEN", &token)
         .args(["-exit-with-stdin", "-hostname", &device_name(), "-state"])
         .arg(data.join("tailscale"))
         .args(["-target", &format!("http://127.0.0.1:{}", hub.port)])
@@ -101,6 +114,7 @@ fn start(app: &AppHandle) -> Result<(), String> {
         .env("TETHER_PORT", hub.port.to_string())
         .env("TETHER_DATA", data.join("data"))
         .env("TETHER_TSNET_STATUS", format!("http://127.0.0.1:{status_port}/status"))
+        .env("TETHER_NET_TOKEN", &token)
         .env("TETHER_EXIT_WITH_STDIN", "1")
         .env("NODE_USE_ENV_PROXY", "1")
         .env("HTTPS_PROXY", format!("http://127.0.0.1:{proxy_port}"))

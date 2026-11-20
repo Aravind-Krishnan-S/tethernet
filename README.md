@@ -192,6 +192,16 @@ Developers: `npx tethernet` or `npm install && npm start` also work (see [Run fr
 
 ---
 
+## 🔑 Switching Tailscale accounts
+
+Open **Devices**: the **Tailscale account** panel at the top shows which account this computer is signed in to. With the
+Tethernet app's built-in Tailscale you can switch to an account you used before, **add another account** (a sign-in link
+appears; open it, sign in, and the panel updates by itself), sign out, or remove an account from the list. With the Tailscale
+app installed instead, the list comes from `tailscale switch --list` and switching works the same way (add and remove accounts
+in the Tailscale app). Switching leaves the current network and joins the other one, so phones that reach Tethernet through
+the old account must be signed in to the new one. Only a signed-in Tethernet session can change this, every change is in the
+audit log, and the built-in Tailscale's account controls answer only to the hub (a secret the app creates on every start).
+
 ## 📱 Set up your phone
 
 ### Android: the Tethernet app (Tailscale built in)
