@@ -54,7 +54,7 @@ const ICONS = [
   'refresh-cw', 'log-out', 'sun', 'moon', 'sun-moon', 'copy', 'check', 'chevron-down', 'chevron-right', 'chevron-up', 'chevron-left',
   'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right', 'locate-fixed', 'map', 'list', 'circle-alert', 'external-link',
   'clipboard-paste', 'a-arrow-up', 'a-arrow-down', 'app-window', 'navigation', 'loader-circle', 'server', 'globe', 'radio-tower',
-  'key-round', 'settings', 'circle-x', 'square-x', 'corner-down-left',
+  'key-round', 'monitor-off', 'settings', 'circle-x', 'square-x', 'corner-down-left',
   'download', 'upload', 'folder', 'folder-plus', 'file', 'file-text', 'file-image', 'file-video', 'file-audio', 'file-archive', 'pencil', 'trash-2',
   'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole', 'layout-dashboard',
 ];
@@ -165,6 +165,7 @@ const routes = {
   'POST /api/apps/launch': async (req, res, body) => { const app = await apps.launch(body.id); audit('session', 'launched app', app?.name || body.id, auth.clientIp(req)); return { app }; },
   'POST /api/apps/favorite': async (req, res, body) => ({ favorites: apps.setFavorite(String(body.id), !!body.on) }),
   'POST /api/processes/close': async (req, res, body) => { audit('session', body.force ? 'force-closed process' : 'closed process', body.pid, auth.clientIp(req)); return apps.closeProcess(body.pid, !!body.force); },
+  'POST /api/screen-off': async (req) => { audit('session', 'turned the screen off', null, auth.clientIp(req)); await apps.screenOff(); return { ok: true }; },
   'POST /api/lock': async (req) => { audit('session', 'locked the laptop', null, auth.clientIp(req)); apps.lockWorkstation(); return { ok: true }; },
 
   'GET /api/devices': async (req) => ({ ...(await loc.devicesWithLocations()), you: (await whoami(req))?.id || null }),

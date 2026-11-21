@@ -71,6 +71,18 @@ export async function closeProcess(pid, force) {
   return { closed: res === 'closed', state: res };
 }
 
+/**
+ * Turns the display off (the computer keeps running; moving the mouse or pressing a key wakes it). Nothing is locked, closed or
+ * changed. Windows: SC_MONITORPOWER = 2 broadcast to every window; macOS and Linux have their own one-liners.
+ */
+export function screenOff() {
+  if (process.platform === 'win32') {
+    return runPsCommand("Add-Type -Namespace Tn -Name W -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool PostMessage(System.IntPtr h, uint m, System.IntPtr w, System.IntPtr l);'; [void][Tn.W]::PostMessage([System.IntPtr]0xFFFF, 0x0112, [System.IntPtr]0xF170, [System.IntPtr]2)");
+  }
+  const [cmd, args] = process.platform === 'darwin' ? ['pmset', ['displaysleepnow']] : ['xset', ['dpms', 'force', 'off']];
+  return new Promise((resolve, reject) => { spawn(cmd, args, { stdio: 'ignore' }).once('error', reject).once('exit', () => resolve()); });
+}
+
 export function lockWorkstation() {
   spawn('rundll32.exe', ['user32.dll,LockWorkStation'], { detached: true, stdio: 'ignore' }).unref();
 }

@@ -272,6 +272,11 @@ function renderThemeButtons() {
   for (const b of themeBtns) clear(b, icon(ic), b.classList.contains('icon-only') ? h('span', { class: 'sr-only' }, label) : label);
 }
 
+async function screenOff() {
+  await api('/api/screen-off', {});
+  toast(`${live.system?.hostname || 'Laptop'}'s screen is off. Move its mouse to wake it.`);
+}
+
 async function lockLaptop() {
   await api('/api/lock', {});
   toast(`${live.system?.hostname || 'Laptop'} is locked`);
@@ -314,6 +319,8 @@ function startApp() {
 
   const lockSide = h('button', { class: 'btn' }, icon('lock'), 'Lock laptop');
   lockSide.onclick = busy(lockSide, lockLaptop);
+  const screenSide = h('button', { class: 'btn' }, icon('monitor-off'), 'Screen off');
+  screenSide.onclick = busy(screenSide, screenOff);
   const outSide = h('button', { class: 'btn ghost sm' }, icon('log-out'), 'Sign out');
   outSide.onclick = busy(outSide, signOut);
 
@@ -329,7 +336,7 @@ function startApp() {
     hostEl,
     deskLink(),
     h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
-    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), lockSide, h('div', { class: 'row' }, themeSide, outSide)),
+    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
   );
 
   // Phone chrome
@@ -337,6 +344,8 @@ function startApp() {
   connDots.push(dot);
   const lockTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Lock laptop', title: 'Lock laptop' }, icon('lock'));
   lockTop.onclick = busy(lockTop, lockLaptop);
+  const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Screen off', title: 'Turn the laptop screen off' }, icon('monitor-off'));
+  screenTop.onclick = busy(screenTop, screenOff);
   const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
   const themeMenu = h('button', { onclick: cycleTheme });
   themeBtns.push(themeMenu);
@@ -352,7 +361,7 @@ function startApp() {
 
   const topbar = h('header', { class: 'topbar' },
     h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, deskLink(), lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
+    h('div', { class: 'acts' }, deskLink(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
   );
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
 

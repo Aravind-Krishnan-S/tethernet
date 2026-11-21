@@ -24,6 +24,8 @@ export function mount(main) {
   const powerBox = h('div', { class: 'power-box', hidden: true });
   const powerBtn = h('button', { class: 'chip chip-btn', 'aria-expanded': 'false', onclick: () => togglePower() }, icon('settings', 'sm'), 'Change');
   let modesKey = '';
+  const screenBtn = h('button', { class: 'btn' }, icon('monitor-off'), 'Screen off');
+  screenBtn.onclick = busy(screenBtn, async () => { await api('/api/screen-off', {}); toast(`${live.system?.hostname || 'Laptop'}’s screen is off. Move its mouse to wake it.`); });
   const lockBtn = h('button', { class: 'btn primary' }, icon('lock'), 'Lock laptop');
   lockBtn.onclick = busy(lockBtn, async () => { await api('/api/lock', {}); toast(`${live.system?.hostname || 'Laptop'} is locked`); });
 
@@ -132,7 +134,7 @@ export function mount(main) {
   appsPanel.addEventListener('keydown', hold);
 
   const view = h('div', { class: 'view' },
-    h('div', { class: 'view-head' }, h('div', null, title, sub, modes, powerBox), h('div', { class: 'actions' }, lockBtn)),
+    h('div', { class: 'view-head' }, h('div', null, title, sub, modes, powerBox), h('div', { class: 'actions' }, screenBtn, lockBtn)),
     perfPanel, appsPanel,
   );
   main.append(view);
