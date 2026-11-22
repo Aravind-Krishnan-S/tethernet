@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tethernet",
+  "productName": "Tethernet B Home Base",
   "version": "0.2.0",
-  "identifier": "net.tethernet.app",
+  "identifier": "net.tethernet.app.b",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Tethernet",
+        "title": "Tethernet B · Home Base",
         "width": 1180,
         "height": 800,
         "minWidth": 380,
