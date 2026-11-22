@@ -35,7 +35,7 @@ fn hidden(cmd: &mut Command) -> &mut Command {
 fn device_name() -> String {
     let raw = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "pc".into()).to_lowercase();
     let clean: String = raw.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-    format!("tethernet-{}", clean.trim_matches('-'))
+    format!("tethernet-{}-c", clean.trim_matches('-'))
 }
 
 /// A random secret shared by the sidecar and the hub (and nobody else) so that only the hub can switch Tailscale accounts.
@@ -168,7 +168,7 @@ fn open_hub(app: AppHandle, hub: State<Hub>) -> Result<(), String> {
 }
 
 fn main() {
-    let port: u16 = std::env::var("TETHERNET_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(7777);
+    let port: u16 = std::env::var("TETHERNET_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(7783);
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
@@ -180,7 +180,7 @@ fn main() {
             // First run: start with Windows, like a hub should. The tray's "Start with Windows" turns it off.
             if let Ok(dir) = handle.path().app_data_dir() {
                 let marker = dir.join("autostart-set");
-                if !marker.exists() {
+                if cfg!(any()) && !marker.exists() { // trial build: never added to Windows startup
                     let _ = handle.autolaunch().enable();
                     let _ = std::fs::create_dir_all(&dir);
                     let _ = std::fs::write(&marker, "1");
@@ -200,7 +200,7 @@ fn main() {
             let auto_item = auto.clone();
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Tethernet")
+                .tooltip("Tethernet C Instrument")
                 .menu(&menu)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {
                     "open" => show(app),
