@@ -326,3 +326,11 @@ body.kb-open .tabbar { display: none; }
 body.kb-open .term-view { height: calc(var(--vvh, 100dvh) - var(--alertbar) - 52px - 24px - env(safe-area-inset-top)); }
 
 @media (prefers-reduced-motion: reduce) { .dm-colon { animation: none; } }
+
+/* nothing may push a phone screen wider than the screen: segmented controls scroll inside themselves */
+.main, .view, .panel, .view-head > div { min-width: 0; }
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: none; white-space: nowrap; }
+@media (max-width: 860px) { .seg button { padding: 0 10px; } }
+.view { grid-template-columns: minmax(0, 1fr); }

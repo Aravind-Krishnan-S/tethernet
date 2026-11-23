@@ -281,3 +281,9 @@ input[type=range]::-webkit-slider-thumb { width: 10px; height: 22px; margin-top:
 .clock .sec { margin: 0 0 .1em 1.4em; }
 .clock .sec .dm { height: 2.4em; }
 .rg-value .dm { height: clamp(11px, 7.5cqh, 22px); }
+.ov-name, .ov-map span, .p-ico, .pcs-row { filter: grayscale(1); }
+@media (max-width: 600px) {
+  .ov-head { flex-wrap: wrap; row-gap: 6px; }
+  .ov-head small { display: none; }
+  #ovPcs { margin-left: 0; }
+}
