@@ -1,4 +1,7 @@
 import { h, icon, clear, api, toast, busy, ago, copyText, osName, store } from '../lib.js';
+import { fleet } from '../fleet.js';
+import { inspectJob, inspectDevice } from '../inspectors.js';
+import { inspecting } from '../inspector.js';
 import { createDistribute } from './distribute.js';
 import { createHealth } from './health.js';
 import { createTraining } from './training.js';
@@ -10,18 +13,15 @@ const gb = (b) => (b / 1024 ** 3).toFixed(b >= 10 * 1024 ** 3 ? 0 : 1);
 const specLine = (p) => [`${p.cores} cores`, `${gb(p.memTotal)} GB memory`, p.gpu && `${p.gpu.name.replace(/NVIDIA |GeForce /g, '')}${p.gpu.vramMb ? ' ' + Math.round(p.gpu.vramMb / 1024) + ' GB' : ''}`, `speed ${(p.mt / 1000).toFixed(0)}k`].filter(Boolean).join(' · ');
 const short = (s, n = 70) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
-export function mount(main) {
+export function mount(main, { sub = '' } = {}) {
   let st = null;
   let alive = true;
-  const expanded = new Set(); // job ids with output open
-  const outputs = new Map(); // job id -> <pre>
-  const scroll = new Map(); // job id -> { top, stick }
-  let openJob = null;
-
-  const dist = createDistribute({ getState: () => st, refreshAll: () => refresh(), shells: ['auto', 'powershell', 'cmd', 'sh', 'python'] });
-  const health = createHealth({ getState: () => st, refreshAll: () => refresh() });
-  const trainingUi = createTraining({ getState: () => st, refreshAll: () => refresh() });
+  // Work is one place with four tabs (#/hub, #/hub/split, #/hub/training, #/hub/health); only the tab you are on is built.
+  const dist = sub === 'split' ? createDistribute({ getState: () => st, refreshAll: () => refresh(), shells: ['auto', 'powershell', 'cmd', 'sh', 'python'] }) : null;
+  const health = sub === 'health' ? createHealth({ getState: () => st, refreshAll: () => refresh() }) : null;
+  const trainingUi = sub === 'training' ? createTraining({ getState: () => st, refreshAll: () => refresh() }) : null;
   let tasks = [];
+  let wantTargetUsed = false;
   const statusEl = h('div');
   const workersEl = h('div');
   const jobsEl = h('div');
@@ -37,9 +37,9 @@ export function mount(main) {
     if (!cmd.value.trim()) { cmd.focus(); throw new Error('Enter a command to run.'); }
     store.set('jobTimeout', Number(timeout.value) || 600);
     const { id } = await api('/api/hub/jobs', { command: cmd.value, target: target.value || null, shell: shell.value, timeout_s: Number(timeout.value) || 600 });
-    expanded.add(id); openJob = id;
     toast('Job queued');
     await refresh();
+    inspectJob(id, { title: cmd.value.trim().split('\n')[0] });
   });
   cmd.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runBtn.click(); });
 
@@ -86,14 +86,20 @@ export function mount(main) {
       h('p', { class: 'muted', style: { fontSize: '13px' } }, 'Needs Node 18 or newer. Add more hub addresses (comma-separated) so the worker finds a standby if this hub goes offline. iPhones can send and watch jobs but can’t run them.'));
   }
 
+  const TITLES = { '': 'Jobs', split: 'Split tasks', training: 'Training', health: 'Health' };
+  const SUBS = { '': 'Run a command on any device that has a worker, and watch it.', split: 'Share one big task across your devices.', training: 'Train a model across devices or try settings side by side.', health: 'Battery, heat and when each device is allowed to work.' };
+  const workersPanel = h('section', { class: 'panel', 'aria-labelledby': 'w-h' },
+    h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'w-h' }, 'Devices that can run jobs')), addBtn), addBox, workersEl);
+  const jobsPanel = h('section', { class: 'panel', 'aria-labelledby': 'j-h' },
+    h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'j-h' }, 'Jobs'), h('p', null, 'Pick a job to read its output.')),
+      h('button', { class: 'btn sm ghost', onclick: async () => { await api('/api/hub/jobs/clear', {}); refresh(); } }, 'Clear finished')), jobsEl);
+  const sections = { '': [runPanel, workersPanel, jobsPanel], split: [dist?.form, dist?.tasksSection], training: [trainingUi?.el], health: [health?.el] }[sub];
   main.append(h('div', { class: 'view' },
-    h('div', { class: 'view-head' }, h('div', null, h('h1', null, 'Hub'), h('div', { class: 'sub' }, h('span', null, 'Share work across your devices. Jobs run on any device that has a worker.')))),
-    statusEl, health.el, runPanel, dist.form, dist.tasksSection, trainingUi.el,
-    h('section', { class: 'panel', 'aria-labelledby': 'w-h' },
-      h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'w-h' }, 'Devices that can run jobs')), addBtn), addBox, workersEl),
-    h('section', { class: 'panel', 'aria-labelledby': 'j-h' },
-      h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'j-h' }, 'Jobs')),
-        h('button', { class: 'btn sm ghost', onclick: async () => { await api('/api/hub/jobs/clear', {}); refresh(); } }, 'Clear finished')), jobsEl)));
+    h('div', { class: 'view-head' }, h('div', null, h('h1', null, TITLES[sub]), h('div', { class: 'sub' }, h('span', null, SUBS[sub])))),
+    statusEl, ...sections));
+  const wantTarget = sessionStorage.getItem('tether.jobTarget');
+  if (wantTarget) sessionStorage.removeItem('tether.jobTarget');
+  if (sessionStorage.getItem('tether.focusJob') && sub === '') { sessionStorage.removeItem('tether.focusJob'); requestAnimationFrame(() => cmd.focus()); }
 
   // ---- rendering ----
 
@@ -133,7 +139,9 @@ export function mount(main) {
     const keep = target.value, keepShell = shell.value;
     clear(target, h('option', { value: '' }, 'Any available device'),
       st.workers.map((w) => h('option', { value: w.id }, `${w.name}${w.online ? '' : ' (offline)'}`)));
-    target.value = st.workers.some((w) => w.id === keep) ? keep : '';
+    const want = wantTarget && !wantTargetUsed && st.workers.some((w) => w.id === wantTarget) ? wantTarget : null;
+    target.value = want || (st.workers.some((w) => w.id === keep) ? keep : '');
+    if (want) wantTargetUsed = true;
     clear(shell, st.shells.map((x) => h('option', { value: x }, SHELL_LABEL[x] || x)));
     shell.value = st.shells.includes(keepShell) ? keepShell : 'auto';
   }
@@ -171,54 +179,27 @@ export function mount(main) {
       clear(jobsEl, h('div', { class: 'empty' }, icon('play', 'lg'), h('strong', null, 'No jobs yet'), h('p', null, 'Run a command above and it shows up here with its output.')));
       return;
     }
-    // Remember where each open output was scrolled to, so the 3 s refresh doesn't jump it.
-    for (const [id, p] of outputs) scroll.set(id, { top: p.scrollTop, stick: p.scrollTop + p.clientHeight >= p.scrollHeight - 24 });
-    outputs.clear();
+    const picked = inspecting();
     clear(jobsEl, h('div', { class: 'list' }, st.jobs.map((j) => {
-      const open = expanded.has(j.id);
       const where = j.worker_id ? workerName(j.worker_id) : j.target ? workerName(j.target) : null;
-      const row = h('button', { class: 'main-btn job-row', 'aria-expanded': String(open), onclick: () => { open ? expanded.delete(j.id) : expanded.add(j.id); if (!open) openJob = j.id; renderJobs(); if (!open) loadJob(j.id); } },
-        icon(open ? 'chevron-down' : 'chevron-right', 'sm chev-s'),
+      const row = h('button', { class: 'main-btn job-row', type: 'button', 'aria-pressed': String(picked === `job:${j.id}`), onclick: () => inspectJob(j.id, { title: j.title }) },
+        h('span', { class: `sdot ${j.status}`, 'aria-hidden': 'true' }),
         h('span', { class: 'txt' }, h('strong', { class: 'mono' }, short(j.title)),
           h('span', null, [where || 'Any device', ago(j.created)].join(' · '))),
         h('span', { class: `jbadge ${j.status}` }, STATUS_LABEL[j.status] || j.status));
-      return h('div', { class: 'job' }, row, open && jobDetail(j));
+      return h('div', { class: 'job' }, row);
     })));
-  }
-
-  function jobDetail(j) {
-    const pre = h('pre', { class: 'job-out', tabindex: 0 }, 'Loading output…');
-    outputs.set(j.id, pre);
-    const live = j.status === 'queued' || j.status === 'running' || j.status === 'cancelling';
-    const acts = h('div', { class: 'job-acts' },
-      live && h('button', { class: 'btn sm danger', onclick: async () => { try { await api('/api/hub/jobs/cancel', { id: j.id }); refresh(); } catch (e) { toast(e.message, { error: true }); } } }, icon('square', 'sm'), 'Stop'),
-      !live && h('button', { class: 'btn sm', onclick: async () => { try { const r = await api('/api/hub/jobs/rerun', { id: j.id }); expanded.add(r.id); toast('Queued again'); refresh(); } catch (e) { toast(e.message, { error: true }); } } }, icon('rotate-ccw', 'sm'), 'Run again'),
-      h('button', { class: 'btn sm ghost', onclick: () => copyText(pre.dataset.text || '') }, icon('copy', 'sm'), 'Copy output'),
-      j.exit_code != null && h('span', { class: 'muted' }, `Exit code ${j.exit_code}`));
-    return h('div', { class: 'job-detail' }, acts, pre);
-  }
-
-  async function loadJob(id) {
-    const pre = outputs.get(id);
-    if (!pre) return;
-    try {
-      const j = await api(`/api/hub/job?id=${encodeURIComponent(id)}`);
-      const prev = scroll.get(id);
-      pre.dataset.text = j.output;
-      pre.textContent = j.output || (j.status === 'queued' ? 'Waiting for a device to pick this up…' : 'No output yet.');
-      if (!prev || prev.stick) pre.scrollTop = pre.scrollHeight;
-      else pre.scrollTop = prev.top;
-    } catch (e) { pre.textContent = e.message; }
   }
 
   async function refresh() {
     try { st = await api('/api/hub/status'); } catch (e) { if (alive) toast(e.message, { error: true }); return; }
     if (!alive) return;
-    try { tasks = (await api('/api/tasks')).tasks; } catch {}
+    if (dist || sub === 'split') { try { tasks = (await api('/api/tasks')).tasks; } catch {} }
     if (!alive) return;
-    renderStatus(); renderOptions(); renderWorkers(); renderJobs(); dist.update(st, tasks);
-    health.update(st); trainingUi.update(st);
-    for (const id of expanded) loadJob(id);
+    renderStatus();
+    if (sub === '') { renderOptions(); renderWorkers(); renderJobs(); }
+    dist?.update(st, tasks);
+    health?.update(st); trainingUi?.update(st);
   }
 
   refresh();
@@ -227,5 +208,5 @@ export function mount(main) {
     // Avoid rebuilding the lists while a confirm dialog or text selection is in play.
     if (!window.getSelection()?.toString()) refresh();
   }, 3000);
-  return () => { alive = false; clearInterval(timer); health.destroy(); trainingUi.destroy(); };
+  return () => { alive = false; clearInterval(timer); health?.destroy(); trainingUi?.destroy(); };
 }

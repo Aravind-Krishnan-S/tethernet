@@ -2,7 +2,16 @@ import { h, icon, mark, clear, api, socketUrl, toast, store, busy } from './lib.
 import { live } from './state.js';
 import { startAutoShare, stopAutoShare } from './geo.js';
 import { connectQr, openConnectDialog } from './connectqr.js';
+import { PLACES, SETTINGS, ALL_PLACES, ALIASES, HUB_SUBS, tabHash, parseHash, placeOf } from './places.js';
+import { fleet } from './fleet.js';
+import { applyTheme } from './theme.js';
+import { mountInspector, closeInspector, isOpen as inspectorOpen } from './inspector.js';
+import { inspectDevice } from './inspectors.js';
+import { createPalette } from './palette.js';
+import { createStatusBar } from './statusbar.js';
+import * as overviewView from './views/overview.js';
 import * as liveView from './views/live.js';
+import * as processesView from './views/processes.js';
 import * as historyView from './views/history.js';
 import * as appsView from './views/apps.js';
 import * as terminalView from './views/terminal.js';
@@ -15,11 +24,15 @@ import * as securityView from './views/security.js';
 import * as setupView from './views/setup.js';
 import * as friendsView from './views/friends.js';
 import * as remoteView from './views/remote.js';
+import * as settingsView from './views/settings.js';
 
+// Every view keeps its old route (#/live, #/hub, #/devices ...); places.js says which place on the rail it belongs to.
 const VIEWS = {
+  overview: { title: 'Overview', icon: 'radar', mod: overviewView },
   live: { title: 'Live', icon: 'activity', mod: liveView },
+  processes: { title: 'Processes', icon: 'list', mod: processesView },
   files: { title: 'Files', icon: 'folder', mod: filesView },
-  hub: { title: 'Hub', icon: 'workflow', mod: hubView },
+  hub: { title: 'Work', icon: 'workflow', mod: hubView },
   ai: { title: 'AI', icon: 'bot', mod: aiView },
   terminal: { title: 'Terminal', icon: 'square-terminal', mod: terminalView },
   remote: { title: 'Remote', icon: 'monitor', mod: remoteView },
@@ -29,16 +42,17 @@ const VIEWS = {
   security: { title: 'Security', icon: 'shield-check', mod: securityView },
   friends: { title: 'Friends', icon: 'users', mod: friendsView },
   setup: { title: 'Setup guide', icon: 'circle-help', mod: setupView },
+  settings: { title: 'Settings', icon: 'settings', mod: settingsView },
   more: { title: 'More', icon: 'ellipsis', mod: moreView },
 };
-// The phone's tab bar has room for five; the rest live under More.
-const TABS = ['live', 'apps', 'hub', 'ai', 'more'];
-const MORE = ['files', 'remote', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
-const SIDEBAR = ['live', 'files', 'hub', 'ai', 'remote', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
+// The phone's bottom bar has room for five; everything else is in More (and in the command bar).
+const PHONE_TABS = ['overview', 'machines', 'work', 'files', 'more'];
 
 const root = document.getElementById('app');
-let current = null; // { name, cleanup }
-let mainEl, navLinks = [], hostEl, connDots = [];
+let current = null; // { key, cleanup }
+let mainEl, shellEl, hostEl, connDots = [];
+let railLinks = new Map(), tabLinks = new Map(), subnavEl, crumbEl, shellParts = null;
+let statusBar = null, palette = null;
 
 // ---------- auth ----------
 
@@ -249,22 +263,22 @@ window.addEventListener('tether:signedout', () => {
   boot();
 });
 
+
 // ---------- shell ----------
 
+const THEMES = ['auto', 'light', 'dark'];
 function themeLabel() {
   const t = store.get('theme', 'auto');
-  return { auto: ['sun-moon', 'Theme: auto'], light: ['sun', 'Theme: light'], dark: ['moon', 'Theme: dark'] }[t];
+  return { auto: ['sun-moon', 'Theme: match device'], light: ['sun', 'Theme: light'], dark: ['moon', 'Theme: dark'] }[t];
 }
 
-function cycleTheme() {
-  const order = ['auto', 'light', 'dark'];
-  const next = order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3];
-  store.set('theme', next);
-  if (next === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = next;
-  window.dispatchEvent(new Event('tether:theme'));
+function setTheme(t) {
+  if (t === 'next') t = THEMES[(THEMES.indexOf(store.get('theme', 'auto')) + 1) % 3];
+  applyTheme(t);
   renderThemeButtons();
+  toast(`Theme: ${{ auto: 'match this device', light: 'light', dark: 'dark' }[t]}`);
 }
+const cycleTheme = () => setTheme('next');
 
 let themeBtns = [];
 function renderThemeButtons() {
@@ -287,101 +301,147 @@ async function signOut() {
   window.dispatchEvent(new Event('tether:signedout'));
 }
 
-// "Ask me each time" only works if you notice the asking, so any page tells you (the Friends page shows the buttons).
-let friendWatch = null;
+// "Ask me each time" only works if you notice the asking, so any page tells you (the Friends tab shows the buttons).
 const seenRequests = new Set();
 function watchFriendRequests() {
-  clearInterval(friendWatch);
-  friendWatch = setInterval(async () => {
-    if (document.hidden || current?.name === 'friends') return;
-    let list = [];
-    try { list = (await api('/api/friends')).requests; } catch { return; }
-    for (const r of list) {
-      if (seenRequests.has(r.id)) continue;
-      seenRequests.add(r.id);
-      toast(`${r.name} wants to see your ${r.what}. Open Friends to answer.`, { ms: 8000 });
-    }
-  }, 10_000);
+  for (const r of fleet.friends?.requests || []) {
+    if (seenRequests.has(r.id)) continue;
+    seenRequests.add(r.id);
+    if (current?.view === 'friends' || document.hidden) continue;
+    toast(`${r.name} wants to see your ${r.what}. Open Activity › Friends to answer.`, { ms: 8000 });
+  }
+  const badge = railLinks.get('activity')?.badge;
+  if (badge) { badge.hidden = !fleet.requests; badge.textContent = fleet.requests ? String(fleet.requests) : ''; }
+  const fb = tabLinks.get('friends');
+  if (fb) fb.dataset.count = fleet.requests ? String(fleet.requests) : '';
 }
+
+const go = (hash) => {
+  if (location.hash === hash) { current?.cleanup?.(); current = null; route(); } else location.hash = hash;
+};
 
 function startApp() {
   themeBtns = [];
   connDots = [];
-  const link = (name) => ({ name, el: h('a', { href: `#/${name}` }, icon(VIEWS[name].icon), VIEWS[name].title) });
-  const sideLinks = SIDEBAR.map(link);
-  const tabLinks = TABS.map(link);
-  navLinks = [...sideLinks, ...tabLinks];
-  watchFriendRequests();
+  railLinks = new Map();
+  tabLinks = new Map();
+  fleet.start();
 
-  const themeSide = h('button', { class: 'btn ghost sm', onclick: cycleTheme });
-  themeBtns.push(themeSide);
-  hostEl = h('div', { class: 'host' }, icon('laptop'), h('strong', null, '…'), h('span', null, '…'));
+  // ---- left rail: seven places, Settings at the bottom ----
+  const railItem = (p) => {
+    const badge = h('span', { class: 'rail-badge', hidden: true });
+    const el = h('a', { class: 'rail-item', href: tabHash(p.tabs[0]), 'data-tip': p.title, 'aria-label': p.title }, icon(p.icon), badge);
+    railLinks.set(p.id, { el, badge, place: p });
+    return el;
+  };
+  const rail = h('nav', { class: 'rail', 'aria-label': 'Places' },
+    h('a', { class: 'rail-brand', href: '#/overview', 'aria-label': 'Tethernet overview', 'data-tip': 'Tethernet' }, mark()),
+    h('div', { class: 'rail-list' }, PLACES.map(railItem)),
+    h('div', { class: 'rail-foot' }, railItem(SETTINGS)));
 
-  const lockSide = h('button', { class: 'btn' }, icon('lock'), 'Lock laptop');
-  lockSide.onclick = busy(lockSide, lockLaptop);
-  const screenSide = h('button', { class: 'btn' }, icon('monitor-off'), 'Screen off');
-  screenSide.onclick = busy(screenSide, screenOff);
-  const outSide = h('button', { class: 'btn ghost sm' }, icon('log-out'), 'Sign out');
-  outSide.onclick = busy(outSide, signOut);
+  // ---- command bar ----
+  palette = createPalette({
+    go,
+    openDevice: (id) => inspectDevice(id),
+    error: (e) => toast(e.message || String(e), { error: true }),
+    actions: {
+      lock: () => lockLaptop(), screenOff: () => screenOff(), signOut: () => signOut(), setTheme, openPhone: openConnectDialog,
+      deskPanel: () => { location.href = '/desk/'; }, refresh: () => fleet.refresh().then(() => toast('Devices refreshed')),
+    },
+  });
+  const searchBtn = h('button', { class: 'cmd-btn', type: 'button', 'aria-label': 'Search and commands', 'aria-keyshortcuts': 'Control+K', title: 'Search and commands (Ctrl+K)', onclick: () => palette.open() },
+    icon('search', 'sm'), h('span', { class: 'cmd-txt' }, 'Search destinations, devices and actions'), h('span', { class: 'cmd-keys', 'aria-hidden': 'true' }, h('kbd', null, 'Ctrl'), h('kbd', null, 'K')));
 
-  // A shortcut to History beside the logo and connection status, so it is one tap from anywhere.
-  const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
-  const histSide = historyLink(), histTop = historyLink();
-  navLinks.push(histSide, histTop);
-  // Switch to the desk panel: this device becomes a full-screen dashboard and touch deck for the computer.
-  const deskLink = () => h('a', { class: 'btn ghost sm desk-btn', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
-
-  const sidebar = h('aside', { class: 'sidebar' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet', histSide.el),
-    hostEl,
-    deskLink(),
-    h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
-    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
-  );
-
-  // Phone chrome
+  // ---- top bar ----
   const dot = h('span', { class: 'dot', title: 'Connecting…' });
   connDots.push(dot);
-  const lockTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Lock laptop', title: 'Lock laptop' }, icon('lock'));
+  hostEl = h('span', { class: 'host-chip', title: 'This computer runs the hub' }, dot, h('strong', null, '…'));
+  crumbEl = h('div', { class: 'crumb', 'aria-live': 'polite' });
+  const lockTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Lock this computer', title: 'Lock this computer' }, icon('lock'));
   lockTop.onclick = busy(lockTop, lockLaptop);
-  const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Screen off', title: 'Turn the laptop screen off' }, icon('monitor-off'));
+  const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Turn the screen off', title: 'Turn the screen off' }, icon('monitor-off'));
   screenTop.onclick = busy(screenTop, screenOff);
-  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
+  const deskTop = h('a', { class: 'btn ghost icon-only top-desk', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard'));
+  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'More' }, icon('ellipsis'));
   const themeMenu = h('button', { onclick: cycleTheme });
   themeBtns.push(themeMenu);
   const pop = h('div', { class: 'menu-pop', role: 'menu', hidden: true },
     themeMenu,
+    h('button', { onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'),
+    h('a', { class: 'menu-link', href: '/desk/' }, icon('layout-dashboard'), 'Desk panel'),
     h('hr'),
-    h('button', { onclick: () => signOut().catch((e) => toast(e.message, { error: true })) }, icon('log-out'), 'Sign out'),
-  );
+    h('button', { onclick: () => signOut().catch((e) => toast(e.message, { error: true })) }, icon('log-out'), 'Sign out'));
   menuBtn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; menuBtn.setAttribute('aria-expanded', String(!pop.hidden)); };
-  const closeMenu = (e) => { if (!pop.contains(e.target)) { pop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); } };
+  const closeMenu = (e) => { if (!pop.hidden && !pop.contains(e.target)) { pop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); } };
   document.addEventListener('click', closeMenu);
   appOffs.push(() => document.removeEventListener('click', closeMenu));
-
   const topbar = h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, deskLink(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
-  );
-  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
+    h('a', { class: 'top-brand', href: '#/overview', 'aria-label': 'Tethernet overview' }, mark()),
+    crumbEl, searchBtn,
+    h('div', { class: 'top-acts' }, hostEl, deskTop, screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)));
 
-  mainEl = h('main', { class: 'main', id: 'main' });
-  clear(root, h('div', { class: 'shell' }, sidebar, topbar, mainEl, tabbar));
+  // ---- sub tabs, status bar, phone tab bar ----
+  subnavEl = h('nav', { class: 'subnav', 'aria-label': 'Sections of this place', hidden: true });
+  statusBar = createStatusBar();
+  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Places' }, PHONE_TABS.map((id) => {
+    const p = ALL_PLACES.find((x) => x.id === id);
+    const title = p ? p.title : 'More';
+    const el = h('a', { href: p ? tabHash(p.tabs[0]) : '#/more' }, icon(p ? p.icon : 'ellipsis'), h('span', null, title));
+    tabLinks.set(id, el);
+    return el;
+  }));
+
+  mainEl = h('main', { class: 'main', id: 'main', tabindex: '-1' });
+  shellEl = h('div', { class: 'shell', 'data-tabs': '0' }, rail, topbar, statusBar.el, subnavEl, mainEl, tabbar);
+  clear(root, h('a', { class: 'skip', href: '#main', onclick: (e) => { e.preventDefault(); mainEl.focus(); } }, 'Skip to content'), shellEl);
+  mountInspector(shellEl);
   renderThemeButtons();
 
   signingOut = false;
   live.start();
   startAutoShare();
-  appOffs.push(live.on('status', updateConnection), live.on('system', updateHost));
+  appOffs.push(live.on('status', updateConnection), live.on('system', updateHost), fleet.on(watchFriendRequests));
+  document.addEventListener('keydown', onKey);
+  appOffs.push(() => document.removeEventListener('keydown', onKey));
   route();
+}
+
+// ---------- keyboard ----------
+
+let chordAt = 0;
+function typing(t) {
+  return !!t?.closest?.('input, textarea, select, [contenteditable="true"], .rv-stage, .xterm');
+}
+function onKey(e) {
+  if (e.defaultPrevented) return;
+  const t = e.target;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+    if (t?.closest?.('.rv-stage, .xterm')) return; // those pass every key to the other computer
+    e.preventDefault(); palette.toggle(); return;
+  }
+  if (palette?.isOpen()) return;
+  if (e.key === 'Escape' && inspectorOpen() && !typing(t)) { e.preventDefault(); closeInspector(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(t)) return;
+  if (e.key === '/') { e.preventDefault(); palette.open(); return; }
+  if (e.key === '?') { e.preventDefault(); palette.open(); return; }
+  // Go to: press G, then the letter shown next to a place in the command bar.
+  if (e.key.toLowerCase() === 'g') { chordAt = Date.now(); return; }
+  if (chordAt && Date.now() - chordAt < 1200) {
+    chordAt = 0;
+    const p = ALL_PLACES.find((x) => x.key === e.key.toLowerCase());
+    if (p) { e.preventDefault(); go(lastTabHash(p)); }
+  }
 }
 
 let appOffs = [];
 let signingOut = false;
 function stopApp() {
-  clearInterval(friendWatch);
   live.stop();
   stopAutoShare();
+  fleet.stop();
+  statusBar?.destroy(); statusBar = null;
+  palette?.close(); palette = null;
+  closeInspector({ restoreFocus: false });
   current?.cleanup?.();
   current = null;
   mainEl = null;
@@ -392,39 +452,77 @@ function stopApp() {
 function updateConnection(ok) {
   for (const d of connDots) {
     d.className = `dot ${ok ? 'on' : 'warn'}`;
-    d.title = ok ? 'Connected to the laptop' : 'Reconnecting…';
+    d.title = ok ? 'Connected to the computer' : 'Reconnecting…';
   }
-  const span = hostEl?.querySelector('span');
-  if (span) clear(span, h('span', { class: `dot ${ok ? 'on' : 'warn'}` }), ok ? 'Connected' : 'Reconnecting…');
 }
 
 function updateHost(sys) {
   const strong = hostEl?.querySelector('strong');
   if (strong) strong.textContent = sys.hostname;
-  const top = document.querySelector('.top-host');
-  if (top) top.textContent = sys.hostname;
 }
 
 // ---------- router ----------
 
+const lastTabHash = (p) => {
+  const saved = store.get(`tab.${p.id}`, null);
+  return saved && p.tabs.some((t) => tabHash(t) === saved) ? saved : tabHash(p.tabs[0]);
+};
+
+function renderSubnav(place, view, sub) {
+  const tabs = place?.tabs || [];
+  const show = tabs.length > 1;
+  subnavEl.hidden = !show;
+  shellEl.dataset.tabs = show ? '1' : '0';
+  if (subnavEl.dataset.place !== (place?.id || '')) {
+    subnavEl.dataset.place = place?.id || '';
+    tabLinksInner.clear();
+    clear(subnavEl, ...(show ? tabs.map((t) => {
+      const el = h('a', { class: 'subtab', href: tabHash(t) }, t.label, t.view === 'friends' && h('span', { class: 'subtab-count' }));
+      tabLinksInner.set(tabHash(t), el);
+      if (t.view === 'friends') tabLinks.set('friends', el);
+      return el;
+    }) : []));
+    watchFriendRequests();
+  }
+  const here = tabHash({ view, sub });
+  for (const [hash, el] of tabLinksInner) { if (hash === here) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); }
+}
+const tabLinksInner = new Map();
+
 function route() {
   if (!mainEl) return;
-  const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  const view = VIEWS[name] ? name : 'live';
-  if (!VIEWS[name]) history.replaceState(null, '', '#/live');
-  if (current?.name === view) return;
+  let { name, sub } = parseHash();
+  let view = VIEWS[name] ? name : ALIASES[name];
+  if (!view) { view = 'overview'; history.replaceState(null, '', '#/overview'); }
+  else if (!VIEWS[name]) history.replaceState(null, '', `#/${view}`);
+  if (view === 'hub' ? !HUB_SUBS.includes(sub) : true) sub = '';
+  const key = `${view}/${sub}`;
+  if (current?.key === key) return;
   current?.cleanup?.();
-  for (const l of navLinks) {
-    if (l.name === view || (l.name === 'more' && MORE.includes(view))) l.el.setAttribute('aria-current', 'page');
-    else l.el.removeAttribute('aria-current');
+
+  const place = placeOf(view, sub);
+  for (const [id, { el, place: p }] of railLinks) {
+    if (place?.id === id) { el.setAttribute('aria-current', 'page'); el.href = tabHash(place.tabs.find((t) => t.view === view && (t.sub ?? '') === sub) || p.tabs[0]); }
+    else el.removeAttribute('aria-current');
   }
-  document.title = `${VIEWS[view].title} · Tethernet`;
+  if (place) store.set(`tab.${place.id}`, tabHash({ view, sub }));
+  const phoneId = place && PHONE_TABS.includes(place.id) ? place.id : 'more';
+  for (const [id, el] of tabLinks) {
+    if (id === 'friends') continue;
+    if (id === phoneId) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  }
+  renderSubnav(place, view, sub);
+  const tab = place?.tabs.find((t) => t.view === view && (t.sub ?? '') === sub);
+  clear(crumbEl, h('span', { class: 'crumb-place' }, place?.title || VIEWS[view].title),
+    place && place.tabs.length > 1 && tab && [h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '/'), h('span', { class: 'crumb-tab' }, tab.label)]);
+  document.title = `${tab && place.tabs.length > 1 ? `${tab.label} · ${place.title}` : place?.title || VIEWS[view].title} · Tethernet`;
   mainEl.replaceChildren();
   mainEl.scrollTop = 0;
   window.scrollTo(0, 0);
-  const cleanup = VIEWS[view].mod.mount(mainEl);
-  current = { name: view, cleanup };
+  const cleanup = VIEWS[view].mod.mount(mainEl, { sub });
+  current = { key, view, sub, cleanup };
 }
 
 window.addEventListener('hashchange', route);
+window.addEventListener('tether:theme-changed', () => renderThemeButtons());
 boot();
