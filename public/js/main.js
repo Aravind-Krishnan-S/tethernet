@@ -15,8 +15,18 @@ import * as securityView from './views/security.js';
 import * as setupView from './views/setup.js';
 import * as friendsView from './views/friends.js';
 import * as remoteView from './views/remote.js';
+import * as homeView from './home.js';
+import * as deviceView from './device.js';
+import * as activityView from './activity.js';
+import * as youView from './you.js';
+import { fleet } from './fleet.js';
+import { openPlus } from './plus.js';
 
 const VIEWS = {
+  home: { title: 'Home', icon: 'house', mod: homeView },
+  device: { title: 'Device', icon: 'laptop', mod: deviceView },
+  activity: { title: 'Activity', icon: 'inbox', mod: activityView },
+  you: { title: 'You', icon: 'circle-user', mod: youView },
   live: { title: 'Live', icon: 'activity', mod: liveView },
   files: { title: 'Files', icon: 'folder', mod: filesView },
   hub: { title: 'Hub', icon: 'workflow', mod: hubView },
@@ -31,10 +41,15 @@ const VIEWS = {
   setup: { title: 'Setup guide', icon: 'circle-help', mod: setupView },
   more: { title: 'More', icon: 'ellipsis', mod: moreView },
 };
-// The phone's tab bar has room for five; the rest live under More.
-const TABS = ['live', 'apps', 'hub', 'ai', 'more'];
-const MORE = ['files', 'remote', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
-const SIDEBAR = ['live', 'files', 'hub', 'ai', 'remote', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
+// The four places in the bar. Every other page belongs to one of them (that is the item shown as current).
+const PLACES = ['home', 'activity', 'files', 'you'];
+const PLACE_OF = {
+  home: 'home', device: 'home', live: 'home', apps: 'home', terminal: 'home', remote: 'home',
+  activity: 'activity', hub: 'activity', history: 'activity', files: 'files',
+  you: 'you', ai: 'you', devices: 'you', friends: 'you', security: 'you', setup: 'you', more: 'you',
+};
+// Old links keep working: these pages now live inside the PC's device sheet (or in You).
+const MOVED = { live: '/device/self', apps: '/device/self/apps', terminal: '/device/self/terminal', remote: '/device/self/remote', more: '/you' };
 
 const root = document.getElementById('app');
 let current = null; // { name, cleanup }
@@ -256,14 +271,17 @@ function themeLabel() {
   return { auto: ['sun-moon', 'Theme: auto'], light: ['sun', 'Theme: light'], dark: ['moon', 'Theme: dark'] }[t];
 }
 
-function cycleTheme() {
-  const order = ['auto', 'light', 'dark'];
-  const next = order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3];
+function setTheme(next) {
   store.set('theme', next);
   if (next === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = next;
   window.dispatchEvent(new Event('tether:theme'));
   renderThemeButtons();
+}
+
+function cycleTheme() {
+  const order = ['auto', 'light', 'dark'];
+  setTheme(order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3]);
 }
 
 let themeBtns = [];
@@ -304,12 +322,15 @@ function watchFriendRequests() {
   }, 10_000);
 }
 
+const ctx = { setTheme, signOut: () => signOut(), openConnect: () => openConnectDialog() };
+
 function startApp() {
   themeBtns = [];
   connDots = [];
+  fleet.start();
   const link = (name) => ({ name, el: h('a', { href: `#/${name}` }, icon(VIEWS[name].icon), VIEWS[name].title) });
-  const sideLinks = SIDEBAR.map(link);
-  const tabLinks = TABS.map(link);
+  const sideLinks = PLACES.map(link);
+  const tabLinks = PLACES.map(link);
   navLinks = [...sideLinks, ...tabLinks];
   watchFriendRequests();
 
@@ -324,33 +345,28 @@ function startApp() {
   const outSide = h('button', { class: 'btn ghost sm' }, icon('log-out'), 'Sign out');
   outSide.onclick = busy(outSide, signOut);
 
-  // A shortcut to History beside the logo and connection status, so it is one tap from anywhere.
-  const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
-  const histSide = historyLink(), histTop = historyLink();
-  navLinks.push(histSide, histTop);
   // Switch to the desk panel: this device becomes a full-screen dashboard and touch deck for the computer.
   const deskLink = () => h('a', { class: 'btn ghost sm desk-btn', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
+  const newSide = h('button', { class: 'btn primary new-btn', type: 'button', onclick: openPlus, 'aria-haspopup': 'dialog' }, icon('plus'), 'New');
 
   const sidebar = h('aside', { class: 'sidebar' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet', histSide.el),
+    h('div', { class: 'brand' }, mark(), 'Tethernet'),
     hostEl,
-    deskLink(),
+    newSide,
     h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
-    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
+    h('div', { class: 'sidebar-foot' }, deskLink(), h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
   );
 
   // Phone chrome
   const dot = h('span', { class: 'dot', title: 'Connecting…' });
   connDots.push(dot);
-  const lockTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Lock laptop', title: 'Lock laptop' }, icon('lock'));
-  lockTop.onclick = busy(lockTop, lockLaptop);
-  const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Screen off', title: 'Turn the laptop screen off' }, icon('monitor-off'));
-  screenTop.onclick = busy(screenTop, screenOff);
-  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
+  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Menu', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
   const themeMenu = h('button', { onclick: cycleTheme });
   themeBtns.push(themeMenu);
   const pop = h('div', { class: 'menu-pop', role: 'menu', hidden: true },
     themeMenu,
+    h('button', { onclick: () => lockLaptop().catch((e) => toast(e.message, { error: true })) }, icon('lock'), 'Lock laptop'),
+    h('button', { onclick: () => screenOff().catch((e) => toast(e.message, { error: true })) }, icon('monitor-off'), 'Screen off'),
     h('hr'),
     h('button', { onclick: () => signOut().catch((e) => toast(e.message, { error: true })) }, icon('log-out'), 'Sign out'),
   );
@@ -360,10 +376,12 @@ function startApp() {
   appOffs.push(() => document.removeEventListener('click', closeMenu));
 
   const topbar = h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, deskLink(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
+    h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot),
+    h('div', { class: 'acts' }, deskLink(), h('div', { class: 'menu' }, menuBtn, pop)),
   );
-  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
+  // Home, Activity, [ + ], Files, You
+  const plus = h('button', { class: 'tab-plus', type: 'button', 'aria-label': 'New: send a file, run a job, and more', 'aria-haspopup': 'dialog', onclick: openPlus }, h('span', null, icon('plus', 'lg')));
+  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks[0].el, tabLinks[1].el, plus, tabLinks[2].el, tabLinks[3].el);
 
   mainEl = h('main', { class: 'main', id: 'main' });
   clear(root, h('div', { class: 'shell' }, sidebar, topbar, mainEl, tabbar));
@@ -380,6 +398,7 @@ let appOffs = [];
 let signingOut = false;
 function stopApp() {
   clearInterval(friendWatch);
+  fleet.stop();
   live.stop();
   stopAutoShare();
   current?.cleanup?.();
@@ -407,23 +426,49 @@ function updateHost(sys) {
 
 // ---------- router ----------
 
+function parseRoute() {
+  const hash = location.hash;
+  let m = hash.match(/^#\/device\/([^/?]+)(?:\/(\w+))?/);
+  if (m) return { view: 'device', key: `device/${m[1]}`, params: { id: decodeURIComponent(m[1]), tab: m[2] } };
+  m = hash.match(/^#\/activity(?:\/(\w+))?/);
+  if (m) return { view: 'activity', key: 'activity', params: { tab: m[1] } };
+  const name = (hash.match(/^#\/(\w+)/) || [])[1];
+  return { view: VIEWS[name] ? name : 'home', key: VIEWS[name] ? name : 'home', params: {} };
+}
+
 function route() {
   if (!mainEl) return;
-  const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  const view = VIEWS[name] ? name : 'live';
-  if (!VIEWS[name]) history.replaceState(null, '', '#/live');
-  if (current?.name === view) return;
+  const first = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  if (MOVED[first]) history.replaceState(null, '', `#${MOVED[first]}`);
+  else if (!VIEWS[first]) history.replaceState(null, '', '#/home');
+  const { view, key, params } = parseRoute();
+  if (current?.key === key) {
+    current.cleanup?.retarget?.(params);
+    afterRoute();
+    return;
+  }
   current?.cleanup?.();
+  const place = PLACE_OF[view];
   for (const l of navLinks) {
-    if (l.name === view || (l.name === 'more' && MORE.includes(view))) l.el.setAttribute('aria-current', 'page');
+    if (l.name === place) l.el.setAttribute('aria-current', 'page');
     else l.el.removeAttribute('aria-current');
   }
   document.title = `${VIEWS[view].title} · Tethernet`;
+  document.body.dataset.view = view;
   mainEl.replaceChildren();
   mainEl.scrollTop = 0;
   window.scrollTo(0, 0);
-  const cleanup = VIEWS[view].mod.mount(mainEl);
-  current = { name: view, cleanup };
+  const cleanup = VIEWS[view].mod.mount(mainEl, { ...params, ctx });
+  current = { name: view, key, cleanup };
+  afterRoute();
+}
+
+// "Start a training run" in the [ + ] sheet lands on the Hub page and brings the training form into view.
+function afterRoute() {
+  if (/^#\/hub\?train/.test(location.hash)) {
+    history.replaceState(null, '', '#/hub');
+    setTimeout(() => document.querySelector('.panel.tr')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 500);
+  }
 }
 
 window.addEventListener('hashchange', route);

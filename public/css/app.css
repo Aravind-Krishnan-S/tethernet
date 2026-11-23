@@ -1,114 +1,138 @@
-/* ---------- tokens ---------- */
+/* ---------- tokens (Home Base: warm porcelain, white tiles, one hue per kind of device) ---------- */
 
 :root {
   color-scheme: light;
-  --page: #f3f3f0;
-  --panel: #fcfcfb;
+  --page: #f7f3ee;
+  --panel: #ffffff;
   --raised: #ffffff;
-  --sunken: #ebebe7;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-3: #6b6a65;
-  --axis: #898781;
-  --line: #e1e0d9;
-  --line-2: #c3c2b7;
-  --hover: rgba(11, 11, 11, 0.045);
-  --press: rgba(11, 11, 11, 0.08);
-  --ring: rgba(11, 11, 11, 0.10);
-  --focus: #2a78d6;
-  --link: #1c5cab;
-  --select: rgba(42, 120, 214, 0.16);
+  --sunken: #f0ebe3;
+  --ink: #1d2433;
+  --ink-2: #4a5263;
+  --ink-3: #636b7c;
+  --axis: #8a90a0;
+  --line: #e8e1d7;
+  --line-2: #d2c9bb;
+  --hover: rgba(29, 36, 51, 0.05);
+  --press: rgba(29, 36, 51, 0.09);
+  --ring: rgba(29, 36, 51, 0.10);
+  --focus: #3b6ef5;
+  --link: #2554d6;
+  --select: rgba(59, 110, 245, 0.16);
 
-  --cpu: #2a78d6;
-  --mem: #eb6834;
-  --down: #1baf7a;
-  --up: #eda100;
-  --dread: #e87ba4;
-  --dwrite: #008300;
-  --gpu-a: #6250d6;
+  --cpu: #3b6ef5;
+  --mem: #e8743b;
+  --down: #12a67a;
+  --up: #e39a0b;
+  --dread: #e0679a;
+  --dwrite: #0f8a4a;
+  --gpu-a: #7a5af0;
   --gpu-b: #e34948;
 
-  --good: #0ca30c;
-  --good-ink: #006300;
-  --warn: #fab219;
-  --bad: #d03b3b;
+  --good: #12a05a;
+  --good-ink: #0a7a42;
+  --warn: #f2a516;
+  --bad: #d63d4a;
 
-  --shadow-pop: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px -6px rgba(11, 11, 11, 0.16);
-  --term-bg: #fcfcfb;
+  /* one hue per kind of device */
+  --k-computer: #3b6ef5;
+  --k-phone: #f59e0b;
+  --k-server: #10b981;
+  --k-friend: #8b5cf6;
 
-  --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --shadow-pop: 0 1px 2px rgba(29, 36, 51, 0.06), 0 12px 32px -8px rgba(29, 36, 51, 0.22);
+  --shadow-tile: 0 1px 2px rgba(60, 40, 10, 0.05), 0 6px 18px -10px rgba(60, 40, 10, 0.18);
+  --term-bg: #ffffff;
+
+  --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  --r-sm: 6px;
-  --r: 10px;
-  --r-lg: 14px;
-  --sidebar: 232px;
-  --tabbar: 58px;
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --sidebar: 240px;
+  --tabbar: 64px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --panel: #1a1a19;
-    --raised: #222220;
-    --sunken: #141413;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --ink-3: #9a998f;
-    --axis: #898781;
-    --line: #2c2c2a;
-    --line-2: #383835;
-    --hover: rgba(255, 255, 255, 0.05);
-    --press: rgba(255, 255, 255, 0.09);
-    --ring: rgba(255, 255, 255, 0.10);
-    --focus: #5598e7;
-    --link: #86b6ef;
-    --select: rgba(57, 135, 229, 0.24);
-    --cpu: #3987e5;
-    --mem: #d95926;
-    --down: #199e70;
-    --up: #c98500;
-    --dread: #d55181;
-    --dwrite: #008300;
-    --gpu-a: #9085e9;
-    --gpu-b: #e66767;
-    --good-ink: #0ca30c;
+    --page: #14161c;
+    --panel: #1d2029;
+    --raised: #242834;
+    --sunken: #181b22;
+    --ink: #f1f2f5;
+    --ink-2: #c5c9d3;
+    --ink-3: #9aa1b1;
+    --axis: #8a90a0;
+    --line: #2b303c;
+    --line-2: #394050;
+    --hover: rgba(255, 255, 255, 0.06);
+    --press: rgba(255, 255, 255, 0.10);
+    --ring: rgba(255, 255, 255, 0.12);
+    --focus: #7da0ff;
+    --link: #9db8ff;
+    --select: rgba(125, 160, 255, 0.24);
+    --cpu: #6f96ff;
+    --mem: #f0864d;
+    --down: #22b98b;
+    --up: #e7ad2c;
+    --dread: #ea79ad;
+    --dwrite: #27a55f;
+    --gpu-a: #9b84ff;
+    --gpu-b: #ee6a77;
+    --good: #25b86b;
+    --good-ink: #3fd08a;
+    --warn: #f2a516;
+    --bad: #ef6370;
+    --k-computer: #6f96ff;
+    --k-phone: #f7ae2c;
+    --k-server: #2fd1a0;
+    --k-friend: #a98bff;
     --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
-    --term-bg: #141413;
+    --shadow-tile: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
+    --term-bg: #181b22;
   }
 }
 
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --panel: #1a1a19;
-  --raised: #222220;
-  --sunken: #141413;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --ink-3: #9a998f;
-  --axis: #898781;
-  --line: #2c2c2a;
-  --line-2: #383835;
-  --hover: rgba(255, 255, 255, 0.05);
-  --press: rgba(255, 255, 255, 0.09);
-  --ring: rgba(255, 255, 255, 0.10);
-  --focus: #5598e7;
-  --link: #86b6ef;
-  --select: rgba(57, 135, 229, 0.24);
-  --cpu: #3987e5;
-  --mem: #d95926;
-  --down: #199e70;
-  --up: #c98500;
-  --dread: #d55181;
-  --dwrite: #008300;
-  --gpu-a: #9085e9;
-  --gpu-b: #e66767;
-  --good-ink: #0ca30c;
-  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
-  --term-bg: #141413;
+    color-scheme: dark;
+    --page: #14161c;
+    --panel: #1d2029;
+    --raised: #242834;
+    --sunken: #181b22;
+    --ink: #f1f2f5;
+    --ink-2: #c5c9d3;
+    --ink-3: #9aa1b1;
+    --axis: #8a90a0;
+    --line: #2b303c;
+    --line-2: #394050;
+    --hover: rgba(255, 255, 255, 0.06);
+    --press: rgba(255, 255, 255, 0.10);
+    --ring: rgba(255, 255, 255, 0.12);
+    --focus: #7da0ff;
+    --link: #9db8ff;
+    --select: rgba(125, 160, 255, 0.24);
+    --cpu: #6f96ff;
+    --mem: #f0864d;
+    --down: #22b98b;
+    --up: #e7ad2c;
+    --dread: #ea79ad;
+    --dwrite: #27a55f;
+    --gpu-a: #9b84ff;
+    --gpu-b: #ee6a77;
+    --good: #25b86b;
+    --good-ink: #3fd08a;
+    --warn: #f2a516;
+    --bad: #ef6370;
+    --k-computer: #6f96ff;
+    --k-phone: #f7ae2c;
+    --k-server: #2fd1a0;
+    --k-friend: #a98bff;
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+    --shadow-tile: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
+    --term-bg: #181b22;
 }
+
 
 /* ---------- base ---------- */
 

@@ -223,7 +223,8 @@ function deviceCard(dev) {
 }
 
 /** { el, update(st), destroy() } - st is the /api/hub/status payload. */
-export function createHealth({ getState, refreshAll }) {
+export function createHealth({ getState, refreshAll, only = null }) {
+  // `only`: show just that device's card (used by a device sheet); the panel heading is then left out.
   ensureStylesheet();
   const cards = new Map(); // device id -> card
   const list = h('div', { class: 'hc-grid' });
@@ -231,7 +232,7 @@ export function createHealth({ getState, refreshAll }) {
     h('strong', null, 'No devices yet'), h('span', null, 'Add a device below. Once it connects, its CPU, memory, battery and temperature show up here.'))));
   const errorBox = h('div', { class: 'hc-empty', hidden: true }, h('div', { class: 'notice warn', role: 'alert' }, icon('circle-alert'), h('div', { class: 'grow' }, 'Can’t load device health right now. It will retry.')));
   const el = h('section', { class: 'panel', 'aria-labelledby': 'health-h' },
-    h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'health-h' }, 'Device health'),
+    !only && h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'health-h' }, 'Device health'),
       h('p', null, 'How each device is doing, and when it is allowed to take jobs.'))),
     errorBox, empty, list);
   empty.hidden = true;
@@ -260,7 +261,7 @@ export function createHealth({ getState, refreshAll }) {
       const r = await api('/api/hub/health');
       if (!alive) return;
       loaded = true; errorBox.hidden = true;
-      render(Array.isArray(r.devices) ? r.devices : []);
+      render((Array.isArray(r.devices) ? r.devices : []).filter((d) => !only || d.id === only));
     } catch { if (alive) errorBox.hidden = loaded; } // complain only while there is nothing to show; later blips just keep the last data
     finally { loading = false; }
   }
