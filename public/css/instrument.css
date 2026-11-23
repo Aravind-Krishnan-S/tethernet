@@ -334,3 +334,13 @@ body.kb-open .term-view { height: calc(var(--vvh, 100dvh) - var(--alertbar) - 52
 .seg button { flex: none; white-space: nowrap; }
 @media (max-width: 860px) { .seg button { padding: 0 10px; } }
 .view { grid-template-columns: minmax(0, 1fr); }
+
+/* device-health bars (Hub): rows of square cells like every other meter */
+.hg-bar {
+  --cell: 5px; --gap: 2px; height: 10px; border: 0; border-radius: 0; background: var(--line-2);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 var(--cell), transparent var(--cell) calc(var(--cell) + var(--gap)));
+  mask-image: repeating-linear-gradient(90deg, #000 0 var(--cell), transparent var(--cell) calc(var(--cell) + var(--gap)));
+}
+.hg-bar span, .hg.mem .hg-bar span, .hg.gpu .hg-bar span, .hg.disk .hg-bar span, .hg.warn .hg-bar span { border-radius: 0; background: var(--ink); transition: none; }
+.hg.hot .hg-bar span { background: var(--signal); }
+.hg-top b { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }

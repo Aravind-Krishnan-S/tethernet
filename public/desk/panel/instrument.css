@@ -287,3 +287,79 @@ input[type=range]::-webkit-slider-thumb { width: 10px; height: 22px; margin-top:
   .ov-head small { display: none; }
   #ovPcs { margin-left: 0; }
 }
+.ap-btn { font-size: 15px; min-height: 56px; padding: 0 34px; }
+.ap-logo { filter: grayscale(1); }
+
+/* ---------- widgets seen with data: countdown, world clock, Home Assistant, OBS, Docker, note, stack ---------- */
+.cd-v { font-weight: 400; letter-spacing: 0; line-height: 1; margin: 4px 0; font-size: min(34cqh, 15cqw); display: flex; }
+.cd-v .dm { height: .8em; }
+.w-countdown.past .cd-v .dm { color: var(--muted); }
+.cd-l { font-family: var(--mono); }
+.wc-row .wc { gap: 2px; }
+.wc-t .dm { height: min(30cqh, 20cqw); max-width: 92%; margin: 2px 0; }
+.wc-row.vert .wc-t .dm { height: clamp(18px, 4.6cqh, 30px); }
+.wc-t { align-items: flex-end; gap: 4px; }
+.wc-s { color: var(--muted); font-size: clamp(10px, 9cqh, 12px); }
+.wc-n { color: var(--muted); }
+.ha-tile { background: var(--card); border: 1px solid var(--line); }
+.ha-tile.on { background: var(--card-hi); border-color: var(--text); }
+.ha-tile.on .ha-state { color: var(--text); }
+.ha-ico, .obs-mic { filter: grayscale(1); }
+.ha-state { font-family: var(--mono); font-weight: 700; letter-spacing: .04em; }
+.ha-name { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.obs-pill { background: transparent; border: 1px solid var(--line); }
+.obs-pill.live.on { background: transparent; border-color: var(--err); }
+.obs-pill.rec.on { background: transparent; border-color: var(--text); }
+.obs-pill.rec.on .obs-led { background: var(--text); animation: none; }
+.obs-pill.on .obs-led { animation: none; }
+.obs-pill b { font-family: var(--mono); }
+.obs-pill.on b, .obs-pill.on .obs-time { color: var(--text); }
+.obs-time { font-family: var(--mono); font-weight: 700; }
+.obs-scene b { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.obs-sc { background: transparent; border: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+.obs-sc.cur { background: var(--text); color: var(--bg); border-color: var(--text); }
+.dk-row { background: var(--card-hi); }
+.dk-name small, .dk-stat { color: var(--muted); font-family: var(--mono); }
+.dk-name { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.dk-count { color: var(--muted); }
+.dk-btn { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.dk-btn.danger { color: var(--err); border-color: var(--err); }
+.dk-acts { gap: 6px; }
+.note-t { font-family: var(--font); }
+.w-note { background: var(--card); border: 1px solid var(--line); }
+.stack-dots .stack-dot, .stack-dots i { border-radius: 0 !important; }
+.stack-dots, .stack-pause { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+.stack-dots i.on, .stack-dots .on { background: var(--text); }
+.sess { font-family: var(--font); }
+.sess .nm { font-weight: 700; }
+.session-panel h2 { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; font-size: 16px; }
+.session-detail-row span { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.session-close { border: 1px solid var(--line); min-width: 44px; min-height: 44px; }
+.ap-card .ap-tool { font-family: var(--mono); letter-spacing: .08em; }
+.wc-t .dm-colon { animation: none; }
+.wc-s, .wc-n { max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-s { font-size: clamp(8px, 7.5cqw, 12px); }
+.obs-pill { min-width: 0; overflow: hidden; }
+.obs-pill b { min-width: 0; }
+@container (max-width: 460px) {
+  .obs-pill { padding: 8px 7px; gap: 5px; }
+  .obs-pill b { font-size: 11px; letter-spacing: .04em; }
+  .obs-time { font-size: 12px; letter-spacing: 0; }
+  .dk-name small { display: none; }
+  .ha-name { font-size: 9.5px; letter-spacing: .04em; }
+}
+.session-panel-head span { filter: grayscale(1); }
+/* ring labels never clip: the ring gives way to the figure and the name when the card is short */
+.rg-ring { width: min(100%, clamp(28px, 26cqh, 76px)); }
+.rg-grid { overflow: visible; margin-top: 2px; }
+.rg-cell { gap: clamp(1px, .6cqh, 3px); }
+.rg-name { font-size: clamp(8.5px, 5cqh, 11px); line-height: 1.2; }
+.rg-name { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; overflow-wrap: anywhere; }
+.s-name { white-space: normal; text-align: right; line-height: 1.2; font-size: 10px; }
+.s-head { align-items: flex-start; }
+@container (max-width: 330px) {
+  .fan-mode { font-size: 9.5px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
+}
+.key .k-label { white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; max-width: 96%; }
+.p-sum { white-space: normal; line-height: 1.25; font-size: 10px; }
+.m-artist { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

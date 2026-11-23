@@ -819,8 +819,9 @@ W.worldclock = {
     const items = zones.map(([name, tz]) => {
       let fmt = null;
       try { fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); } catch (_) {}
-      const t = h('div', 'wc-t', fmt ? '--:--' : '??'), s = h('div', 'wc-s', fmt ? '' : 'unknown zone');
-      return { fmt, t, s, el: h('div', 'wc', h('div', 'wc-n', name), t, s) };
+      const dm = dotText('--:--', { label: false }), ap = h('span', 'wc-ap');
+      const t = h('div', 'wc-t', fmt ? [dm, ap] : '??'), s = h('div', 'wc-s', fmt ? '' : 'unknown zone');
+      return { fmt, t, dm, ap, s, el: h('div', 'wc', h('div', 'wc-n', name), t, s) };
     });
     const row = h('div', 'wc-row', items.map((i) => i.el));
     box.append(row);
@@ -839,7 +840,8 @@ W.worldclock = {
           if (!it.fmt) continue;
           const p = Object.fromEntries(it.fmt.formatToParts(now).map((x) => [x.type, x.value]));
           const [hm, ap] = fmtClock(+p.hour % 24, +p.minute).split(' ');
-          it.t.replaceChildren(hm, ap ? h('span', 'wc-ap', ' ' + ap) : '');
+          it.dm.set(hm); // Instrument: the time is a dot-matrix numeral, the name and the offset stay plain text
+          it.ap.textContent = ap || '';
           const zoneUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
           const diffH = Math.round((zoneUtc - localUtc) / 360000) / 10;
           const dayDiff = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
@@ -1020,9 +1022,9 @@ W.countdown = {
   create(box, { o }) {
     const m = String(o.target || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
     const target = m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : NaN;
-    const big = h('div', 'cd-v'), sub = h('div', 'cd-s');
+    const bigDm = dotText('--', { label: false }), big = h('div', 'cd-v', bigDm), sub = h('div', 'cd-s');
     box.append(h('div', 'cd-l', o.label || 'Countdown'), big, sub);
-    if (Number.isNaN(target)) { big.textContent = '—'; sub.textContent = t('w.setDateFormat'); return {}; }
+    if (Number.isNaN(target)) { bigDm.set('-'); sub.textContent = t('w.setDateFormat'); return {}; }
     sub.textContent = new Date(target).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + fmtHM(new Date(target));
     return {
       update() {
@@ -1030,7 +1032,7 @@ W.countdown = {
         const past = d < 0;
         d = Math.abs(d);
         const days = Math.floor(d / 86400000), hrs = Math.floor((d % 86400000) / 3600000), mins = Math.floor((d % 3600000) / 60000), secs = Math.floor((d % 60000) / 1000);
-        big.textContent = (past ? '+' : '') + (days ? `${days}d ${hrs}h` : hrs ? `${hrs}h ${pad(mins)}m` : `${mins}:${pad(secs)}`);
+        bigDm.set((past ? '+' : '') + (days ? `${days}d ${hrs}h` : hrs ? `${hrs}h ${pad(mins)}m` : `${mins}:${pad(secs)}`));
         box.classList.toggle('past', past);
       },
     };
