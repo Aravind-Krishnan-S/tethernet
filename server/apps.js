@@ -86,3 +86,22 @@ export function screenOff() {
 export function lockWorkstation() {
   spawn('rundll32.exe', ['user32.dll,LockWorkStation'], { detached: true, stdio: 'ignore' }).unref();
 }
+
+/**
+ * Puts text on this computer's clipboard (the "Send clipboard" quick action: copy on the phone, paste on the laptop).
+ * The text goes in over stdin, as UTF-8, so quotes and symbols survive. Returns the number of characters set.
+ */
+export function setClipboard(text) {
+  const t = String(text ?? '');
+  if (!t) throw Object.assign(new Error('There is nothing to send.'), { status: 400 });
+  if (t.length > 50_000) throw Object.assign(new Error('That is too much text for the clipboard (50,000 characters at most). Send it as a file instead.'), { status: 413 });
+  const [cmd, args] = process.platform === 'win32'
+    ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())']]
+    : process.platform === 'darwin' ? ['pbcopy', []] : [null, null];
+  if (!cmd) throw Object.assign(new Error('Sending the clipboard isn’t supported on this computer yet.'), { status: 501 });
+  return new Promise((resolve, reject) => {
+    const child = execFile(cmd, args, { windowsHide: true, timeout: 15_000 }, (err) => (err ? reject(err) : resolve(t.length)));
+    child.stdin.on('error', () => {}); // a failed start is reported by the callback above
+    child.stdin.end(t, 'utf8');
+  });
+}

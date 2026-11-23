@@ -57,6 +57,8 @@ const ICONS = [
   'key-round', 'monitor-off', 'settings', 'circle-x', 'square-x', 'corner-down-left',
   'download', 'upload', 'folder', 'folder-plus', 'file', 'file-text', 'file-image', 'file-video', 'file-audio', 'file-archive', 'pencil', 'trash-2',
   'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole', 'layout-dashboard',
+  // Continuity design: navigation, quick actions and appearance
+  'house', 'zap', 'palette', 'image', 'pipette', 'menu', 'panel-left-close', 'panel-left-open', 'power', 'clipboard-copy', 'circle-user', 'sparkles', 'brain', 'layers', 'music', 'cloud', 'chevrons-up-down',
 ];
 
 function buildSprite() {
@@ -167,6 +169,7 @@ const routes = {
   'POST /api/processes/close': async (req, res, body) => { audit('session', body.force ? 'force-closed process' : 'closed process', body.pid, auth.clientIp(req)); return apps.closeProcess(body.pid, !!body.force); },
   'POST /api/screen-off': async (req) => { audit('session', 'turned the screen off', null, auth.clientIp(req)); await apps.screenOff(); return { ok: true }; },
   'POST /api/lock': async (req) => { audit('session', 'locked the laptop', null, auth.clientIp(req)); apps.lockWorkstation(); return { ok: true }; },
+  'POST /api/clipboard': async (req, res, b) => { const n = await apps.setClipboard(b?.text); audit('session', 'sent clipboard text to the laptop', `${n} characters`, auth.clientIp(req)); return { ok: true, length: n }; },
 
   'GET /api/devices': async (req) => ({ ...(await loc.devicesWithLocations()), you: (await whoami(req))?.id || null }),
   'POST /api/location': async (req, res, body) => {

@@ -1,5 +1,9 @@
 import { h, icon, mark, clear, api, socketUrl, toast, store, busy } from './lib.js';
 import { live } from './state.js';
+import { screenOff, lockLaptop, signOut } from './actions.js';
+import { startAppearance, stopAppearance, setTheme } from './appearance.js';
+import { watchPlatform } from './platform.js';
+import { toggleQuickActions, closeQuickActions } from './quick.js';
 import { startAutoShare, stopAutoShare } from './geo.js';
 import { connectQr, openConnectDialog } from './connectqr.js';
 import * as liveView from './views/live.js';
@@ -15,30 +19,37 @@ import * as securityView from './views/security.js';
 import * as setupView from './views/setup.js';
 import * as friendsView from './views/friends.js';
 import * as remoteView from './views/remote.js';
+import * as settingsView from './views/settings.js';
 
+// Every route there has ever been still opens. The app shows them as six places; the rest hang off More.
 const VIEWS = {
-  live: { title: 'Live', icon: 'activity', mod: liveView },
-  files: { title: 'Files', icon: 'folder', mod: filesView },
-  hub: { title: 'Hub', icon: 'workflow', mod: hubView },
+  live: { title: 'Home', icon: 'house', mod: liveView },
+  files: { title: 'Files', icon: 'folder', mod: filesView, fab: { icon: 'upload', label: 'Upload', run: (main) => [...main.querySelectorAll('button')].find((b) => /Upload/.test(b.textContent))?.click() } },
+  hub: { title: 'Hub', icon: 'workflow', mod: hubView, fab: { icon: 'play', label: 'Run a job', run: (main) => { const box = main.querySelector('textarea'); box?.scrollIntoView({ block: 'center' }); box?.focus(); } } },
   ai: { title: 'AI', icon: 'bot', mod: aiView },
-  terminal: { title: 'Terminal', icon: 'square-terminal', mod: terminalView },
-  remote: { title: 'Remote', icon: 'monitor', mod: remoteView },
+  terminal: { title: 'Terminal', icon: 'square-terminal', mod: terminalView, compact: true },
+  remote: { title: 'Remote', icon: 'monitor', mod: remoteView, compact: true },
   apps: { title: 'Apps', icon: 'layout-grid', mod: appsView },
   history: { title: 'History', icon: 'chart-spline', mod: historyView },
   devices: { title: 'Devices', icon: 'map-pin', mod: devicesView },
   security: { title: 'Security', icon: 'shield-check', mod: securityView },
   friends: { title: 'Friends', icon: 'users', mod: friendsView },
   setup: { title: 'Setup guide', icon: 'circle-help', mod: setupView },
+  settings: { title: 'Settings', icon: 'settings', mod: settingsView },
   more: { title: 'More', icon: 'ellipsis', mod: moreView },
 };
-// The phone's tab bar has room for five; the rest live under More.
-const TABS = ['live', 'apps', 'hub', 'ai', 'more'];
-const MORE = ['files', 'remote', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
-const SIDEBAR = ['live', 'files', 'hub', 'ai', 'remote', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
+// The six places. On a computer they are the navigation pane (More opens out into its pages); on a phone the bottom bar shows
+// five of them and Hub lives under More.
+const PLACES = ['live', 'files', 'remote', 'ai', 'hub', 'more'];
+const UNDER_MORE = ['devices', 'apps', 'history', 'terminal', 'friends', 'security', 'setup'];
+const TABS = ['live', 'files', 'remote', 'ai', 'more'];
+const PHONE_MORE = ['hub', ...UNDER_MORE, 'settings'];
+// Old links: #/home is Home, and anything unknown falls back to Home.
+const ALIASES = { home: 'live', hub: 'hub' };
 
 const root = document.getElementById('app');
 let current = null; // { name, cleanup }
-let mainEl, navLinks = [], hostEl, connDots = [];
+let mainEl, navLinks = [], hostEl, connDots = [], largeTitleEl, smallTitleEl, topbarEl, shellEl, fabEl, hostNameEls = [];
 
 // ---------- auth ----------
 
@@ -249,42 +260,24 @@ window.addEventListener('tether:signedout', () => {
   boot();
 });
 
+
 // ---------- shell ----------
 
 function themeLabel() {
   const t = store.get('theme', 'auto');
-  return { auto: ['sun-moon', 'Theme: auto'], light: ['sun', 'Theme: light'], dark: ['moon', 'Theme: dark'] }[t];
+  return { auto: ['sun-moon', 'Theme: match device'], light: ['sun', 'Theme: light'], dark: ['moon', 'Theme: dark'] }[t] || ['sun-moon', 'Theme: match device'];
 }
 
 function cycleTheme() {
   const order = ['auto', 'light', 'dark'];
-  const next = order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3];
-  store.set('theme', next);
-  if (next === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = next;
-  window.dispatchEvent(new Event('tether:theme'));
+  setTheme(order[(order.indexOf(store.get('theme', 'auto')) + 1) % 3]);
   renderThemeButtons();
 }
 
 let themeBtns = [];
 function renderThemeButtons() {
   const [ic, label] = themeLabel();
-  for (const b of themeBtns) clear(b, icon(ic), b.classList.contains('icon-only') ? h('span', { class: 'sr-only' }, label) : label);
-}
-
-async function screenOff() {
-  await api('/api/screen-off', {});
-  toast(`${live.system?.hostname || 'Laptop'}'s screen is off. Move its mouse to wake it.`);
-}
-
-async function lockLaptop() {
-  await api('/api/lock', {});
-  toast(`${live.system?.hostname || 'Laptop'} is locked`);
-}
-
-async function signOut() {
-  await api('/api/auth/logout', {});
-  window.dispatchEvent(new Event('tether:signedout'));
+  for (const b of themeBtns) { clear(b, icon(ic), h('span', { class: 'sr-only' }, label)); b.title = label; b.setAttribute('aria-label', label); }
 }
 
 // "Ask me each time" only works if you notice the asking, so any page tells you (the Friends page shows the buttons).
@@ -304,74 +297,103 @@ function watchFriendRequests() {
   }, 10_000);
 }
 
+const PANE_KEY = 'pane';
+const paneIsCompact = () => store.get(PANE_KEY, innerWidth >= 1100 ? 'open' : 'compact') === 'compact';
+
 function startApp() {
   themeBtns = [];
   connDots = [];
-  const link = (name) => ({ name, el: h('a', { href: `#/${name}` }, icon(VIEWS[name].icon), VIEWS[name].title) });
-  const sideLinks = SIDEBAR.map(link);
-  const tabLinks = TABS.map(link);
-  navLinks = [...sideLinks, ...tabLinks];
-  watchFriendRequests();
+  startAppearance();
+  const label = (name) => (name === 'live' ? 'Home' : VIEWS[name].title);
+  const item = (name, cls = 'nav-item') => ({ name, el: h('a', { class: cls, href: `#/${name}`, title: label(name) }, icon(VIEWS[name].icon), h('span', { class: 'nav-label' }, label(name))) });
 
-  const themeSide = h('button', { class: 'btn ghost sm', onclick: cycleTheme });
-  themeBtns.push(themeSide);
-  hostEl = h('div', { class: 'host' }, icon('laptop'), h('strong', null, '…'), h('span', null, '…'));
+  // ---- navigation pane (computers) ----
+  const places = PLACES.map((n) => item(n));
+  const subs = UNDER_MORE.map((n) => item(n, 'nav-item nav-sub-item'));
+  const settingsItem = item('settings');
+  const moreIdx = PLACES.indexOf('more');
+  const moreOpen = h('button', { class: 'nav-chev', type: 'button', 'aria-label': 'Show more pages', 'aria-expanded': 'false', 'aria-controls': 'nav-more-list' }, icon('chevron-down', 'sm'));
+  const subList = h('div', { class: 'nav-sub', id: 'nav-more-list' }, subs.map((l) => l.el));
+  const moreGroup = h('div', { class: 'nav-group' }, h('div', { class: 'nav-row' }, places[moreIdx].el, moreOpen), subList);
+  moreOpen.onclick = () => {
+    const open = moreGroup.dataset.open !== 'true';
+    moreGroup.dataset.open = String(open);
+    moreOpen.setAttribute('aria-expanded', String(open));
+    moreOpen.setAttribute('aria-label', open ? 'Hide more pages' : 'Show more pages');
+  };
+  const paneToggle = h('button', { class: 'pane-toggle btn ghost icon-only', type: 'button', 'aria-label': 'Collapse navigation', 'aria-expanded': 'true', title: 'Collapse navigation' }, icon('menu'));
+  const setPane = (compact) => {
+    store.set(PANE_KEY, compact ? 'compact' : 'open');
+    shellEl.dataset.pane = compact ? 'compact' : 'open';
+    paneToggle.setAttribute('aria-expanded', String(!compact));
+    paneToggle.setAttribute('aria-label', compact ? 'Expand navigation' : 'Collapse navigation');
+    paneToggle.title = paneToggle.getAttribute('aria-label');
+  };
+  paneToggle.onclick = () => setPane(shellEl.dataset.pane !== 'compact');
 
-  const lockSide = h('button', { class: 'btn' }, icon('lock'), 'Lock laptop');
-  lockSide.onclick = busy(lockSide, lockLaptop);
-  const screenSide = h('button', { class: 'btn' }, icon('monitor-off'), 'Screen off');
-  screenSide.onclick = busy(screenSide, screenOff);
-  const outSide = h('button', { class: 'btn ghost sm' }, icon('log-out'), 'Sign out');
-  outSide.onclick = busy(outSide, signOut);
+  const sidebar = h('aside', { class: 'sidebar', 'aria-label': 'Navigation' },
+    h('div', { class: 'pane-top' }, paneToggle, h('div', { class: 'brand' }, mark(), h('span', { class: 'brand-name' }, 'Tethernet'))),
+    h('nav', { class: 'nav', 'aria-label': 'Sections' },
+      places.slice(0, moreIdx).map((l) => l.el), moreGroup, places.slice(moreIdx + 1).map((l) => l.el)),
+    h('div', { class: 'sidebar-foot' }, settingsItem.el));
 
-  // A shortcut to History beside the logo and connection status, so it is one tap from anywhere.
-  const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
-  const histSide = historyLink(), histTop = historyLink();
-  navLinks.push(histSide, histTop);
-  // Switch to the desk panel: this device becomes a full-screen dashboard and touch deck for the computer.
-  const deskLink = () => h('a', { class: 'btn ghost sm desk-btn', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
-
-  const sidebar = h('aside', { class: 'sidebar' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet', histSide.el),
-    hostEl,
-    deskLink(),
-    h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
-    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
-  );
-
-  // Phone chrome
-  const dot = h('span', { class: 'dot', title: 'Connecting…' });
-  connDots.push(dot);
-  const lockTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Lock laptop', title: 'Lock laptop' }, icon('lock'));
-  lockTop.onclick = busy(lockTop, lockLaptop);
-  const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Screen off', title: 'Turn the laptop screen off' }, icon('monitor-off'));
-  screenTop.onclick = busy(screenTop, screenOff);
-  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
-  const themeMenu = h('button', { onclick: cycleTheme });
-  themeBtns.push(themeMenu);
-  const pop = h('div', { class: 'menu-pop', role: 'menu', hidden: true },
-    themeMenu,
-    h('hr'),
-    h('button', { onclick: () => signOut().catch((e) => toast(e.message, { error: true })) }, icon('log-out'), 'Sign out'),
-  );
-  menuBtn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; menuBtn.setAttribute('aria-expanded', String(!pop.hidden)); };
-  const closeMenu = (e) => { if (!pop.contains(e.target)) { pop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); } };
-  document.addEventListener('click', closeMenu);
-  appOffs.push(() => document.removeEventListener('click', closeMenu));
-
-  const topbar = h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, deskLink(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
-  );
+  // ---- bottom navigation bar (phones) ----
+  const tabLinks = TABS.map((name) => ({ name, el: h('a', { class: 'tab', href: `#/${name}` }, h('span', { class: 'tab-pill' }, icon(VIEWS[name].icon)), h('span', { class: 'tab-label' }, label(name))) }));
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
 
+  navLinks = [
+    ...places.map((l) => ({ ...l, match: (v) => v === l.name })),
+    ...subs.map((l) => ({ ...l, match: (v) => v === l.name })),
+    { ...settingsItem, match: (v) => v === 'settings' },
+    ...tabLinks.map((l) => ({ ...l, match: (v) => v === l.name || (l.name === 'more' && PHONE_MORE.includes(v)) })),
+  ];
+
+  // ---- top bar: the command bar on a computer, the top app bar on a phone ----
+  hostEl = h('div', { class: 'host' }, icon('laptop'), h('strong', null, '…'), h('span', null, '…'));
+  const dot = h('span', { class: 'dot', title: 'Connecting…' });
+  connDots.push(dot);
+
+  const quickBtn = h('button', { class: 'btn quick-btn', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('zap'), h('span', { class: 'cb-label' }, 'Quick actions'));
+  quickBtn.onclick = () => toggleQuickActions(quickBtn);
+  const lockBtn = h('button', { class: 'btn ghost cb-btn cb-wide' }, icon('lock'), h('span', { class: 'cb-label' }, 'Lock'));
+  lockBtn.onclick = busy(lockBtn, lockLaptop);
+  const offBtn = h('button', { class: 'btn ghost cb-btn cb-wide' }, icon('monitor-off'), h('span', { class: 'cb-label' }, 'Screen off'));
+  offBtn.onclick = busy(offBtn, screenOff);
+  const deskBtn = h('a', { class: 'btn ghost cb-btn cb-wide', href: '/desk/', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard'), h('span', { class: 'cb-label' }, 'Desk panel'));
+  const themeBtn = h('button', { class: 'btn ghost icon-only cb-wide', type: 'button', onclick: cycleTheme });
+  themeBtns.push(themeBtn);
+  const gear = h('a', { class: 'btn ghost icon-only cb-narrow', href: '#/settings', 'aria-label': 'Settings', title: 'Settings' }, icon('settings'));
+
+  smallTitleEl = h('span', { class: 'tb-title' }, 'Home');
+  largeTitleEl = h('h2', { class: 'tb-large-title' }, 'Home');
+  const topbar = h('header', { class: 'topbar' },
+    h('div', { class: 'tb-row' },
+      h('div', { class: 'tb-lead' },
+        h('div', { class: 'tb-brand' }, h('span', { class: 'tb-mark' }, mark()), dot, h('span', { class: 'tb-host' }, '…')),
+        smallTitleEl),
+      hostEl,
+      h('div', { class: 'tb-acts' }, deskBtn, lockBtn, offBtn, themeBtn, quickBtn, gear)),
+    h('div', { class: 'tb-large' }, largeTitleEl));
+  topbarEl = topbar;
+
+  fabEl = h('button', { class: 'fab', type: 'button', hidden: true });
   mainEl = h('main', { class: 'main', id: 'main' });
-  clear(root, h('div', { class: 'shell' }, sidebar, topbar, mainEl, tabbar));
+  shellEl = h('div', { class: 'shell', 'data-pane': paneIsCompact() ? 'compact' : 'open' }, sidebar, h('div', { class: 'content' }, topbar, mainEl), tabbar, fabEl);
+  clear(root, shellEl);
+  setPane(paneIsCompact());
   renderThemeButtons();
+
+  // The large title collapses as the page scrolls (the phone's top app bar); how far is a number the stylesheet reads.
+  const onScroll = () => { if (document.documentElement.dataset.bar !== 'small') topbarEl.style.setProperty('--collapse', String(Math.min(1, Math.max(0, scrollY / 64)))); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  appOffs.push(() => window.removeEventListener('scroll', onScroll));
+  appOffs.push(watchPlatform());
+  appOffs.push(() => closeQuickActions());
 
   signingOut = false;
   live.start();
   startAutoShare();
+  watchFriendRequests();
   appOffs.push(live.on('status', updateConnection), live.on('system', updateHost));
   route();
 }
@@ -380,6 +402,7 @@ let appOffs = [];
 let signingOut = false;
 function stopApp() {
   clearInterval(friendWatch);
+  stopAppearance();
   live.stop();
   stopAutoShare();
   current?.cleanup?.();
@@ -401,7 +424,7 @@ function updateConnection(ok) {
 function updateHost(sys) {
   const strong = hostEl?.querySelector('strong');
   if (strong) strong.textContent = sys.hostname;
-  const top = document.querySelector('.top-host');
+  const top = document.querySelector('.tb-host');
   if (top) top.textContent = sys.hostname;
 }
 
@@ -409,16 +432,37 @@ function updateHost(sys) {
 
 function route() {
   if (!mainEl) return;
-  const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  const raw = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  const name = ALIASES[raw] || raw;
   const view = VIEWS[name] ? name : 'live';
   if (!VIEWS[name]) history.replaceState(null, '', '#/live');
   if (current?.name === view) return;
   current?.cleanup?.();
+  const pageName = view === 'live' ? 'Home' : VIEWS[view].title;
   for (const l of navLinks) {
-    if (l.name === view || (l.name === 'more' && MORE.includes(view))) l.el.setAttribute('aria-current', 'page');
+    if (l.match(view)) l.el.setAttribute('aria-current', 'page');
     else l.el.removeAttribute('aria-current');
   }
-  document.title = `${VIEWS[view].title} · Tethernet`;
+  // More opens out on a computer when you are on one of its pages.
+  const group = document.querySelector('.nav-group');
+  if (group && (view === 'more' || UNDER_MORE.includes(view))) {
+    group.dataset.open = 'true';
+    group.querySelector('.nav-chev')?.setAttribute('aria-expanded', 'true');
+  }
+  document.title = `${pageName} · Tethernet`;
+  document.documentElement.dataset.view = view;
+  document.documentElement.dataset.bar = VIEWS[view].compact ? 'small' : 'large';
+  smallTitleEl.textContent = pageName;
+  largeTitleEl.textContent = pageName;
+  topbarEl.style.setProperty('--collapse', VIEWS[view].compact ? '1' : '0');
+  // The phone's floating action button: the main thing to do on this page (Home: Quick actions).
+  const fab = view === 'live' ? { icon: 'zap', label: 'Quick actions', run: () => toggleQuickActions(fabEl) } : VIEWS[view].fab;
+  fabEl.hidden = !fab;
+  if (fab) {
+    clear(fabEl, icon(fab.icon), h('span', { class: 'fab-label' }, fab.label));
+    fabEl.setAttribute('aria-label', fab.label);
+    fabEl.onclick = () => fab.run(mainEl);
+  }
   mainEl.replaceChildren();
   mainEl.scrollTop = 0;
   window.scrollTo(0, 0);
