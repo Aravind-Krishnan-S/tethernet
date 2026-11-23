@@ -2,6 +2,7 @@
    Tokens come from app.css. Numbers are monospaced and aligned; colour appears only when something needs attention. */
 
 a.btn { text-decoration: none; }
+.tabbar { display: none; }
 .skip { position: absolute; left: 8px; top: -48px; z-index: 200; padding: 8px 12px; background: var(--accent); color: #fff; border-radius: var(--r); transition: top 120ms; }
 .skip:focus { top: 8px; }
 kbd {
