@@ -2,6 +2,7 @@
 import { lyricsView } from './lyrics.js';
 import { $, API, D, LEVEL_COLOR, LOCALE, MEDIA_HTML, METRICS, Q_STYLE, S_ORDER, ago, api, averageColor, buzz, cfg, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, haptic, hasProcessesPage, hist, hour12, keyButton, levelOf, media, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxIcon } from '../main.js';
 import { W } from '../registry.js';
+import { dotText } from '../../../js/dotmatrix.js';
 import { ringList, usageColor } from './rings.js';
 import { invalidateDeckState } from './controls.js';
 
@@ -23,10 +24,11 @@ W.clock = {
   bare: true, needs: ['tick', 'state', 'weather', 'quotas', 'work'],
   create(box, { o }) {
     const status = o.status !== false ? h('div', 'status') : null;
-    const hh = h('span', 'hh', '--'), mm = h('span', 'mm', '--'), ss = h('span', 'sec'), ap = h('span', 'ap');
+    const hm = dotText('--:--', { label: false }), sdm = dotText('00', { label: false }), ss = h('span', 'sec', sdm), ap = h('span', 'ap');
+    hm.classList.add('hm');
     const date = o.date !== false ? h('div', 'date') : null;
     const wx = o.weather !== false ? wxBlock() : null;
-    box.append(status || '', h('div', 'clock', hh, h('span', 'colon', ':'), mm, ss, ap), date || '', wx || '');
+    box.append(status || '', h('div', 'clock', hm, ss, ap), date || '', wx || '');
     box.style.setProperty('--tf', (0.84 - (status ? 0.1 : 0) - (date ? 0.11 : 0) - (wx ? 0.2 : 0)).toFixed(2));
     return {
       // without the weather line the clock must not make the panel fetch the weather
@@ -35,10 +37,10 @@ W.clock = {
         if (kind === 'tick') {
           const now = new Date();
           const H = now.getHours(), h12 = hour12();
-          hh.textContent = h12 ? String(H % 12 || 12) : pad(H);
+          hm.set(`${h12 ? String(H % 12 || 12) : pad(H)}:${pad(now.getMinutes())}`);
           ap.textContent = h12 ? (H < 12 ? 'AM' : 'PM') : '';
-          mm.textContent = pad(now.getMinutes());
-          ss.textContent = cfg.display?.showSeconds === false ? '' : pad(now.getSeconds());
+          ss.hidden = cfg.display?.showSeconds === false;
+          sdm.set(pad(now.getSeconds()));
           if (date) date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
           if (status && now.getSeconds() % 30 === 0) renderStatus(status); // battery
         } else if (kind === 'weather') wx?.update();
@@ -255,7 +257,7 @@ W.stat = {
     box.style.setProperty('--c', c);
     const canvas = h('canvas');
     const lbl = h('div', 't-label', m.label);
-    const val = h('b', null, '—'), unit = h('small'), sub = h('div', 't-sub', ' ');
+    const val = dotText('—', { label: false }), unit = h('small'), sub = h('div', 't-sub', ' ');
     box.append(canvas, lbl, h('div', 't-val', val, unit), sub);
     if (o.metric === 'cpu' || o.metric === 'ram') bindProcessLink(box, o.metric === 'cpu' ? 'cpu' : 'mem');
     return {
@@ -263,7 +265,7 @@ W.stat = {
         const s = D.state;
         if (!s) return;
         const [v, u] = metricText(m, s);
-        val.textContent = v;
+        val.set(v);
         unit.textContent = u;
         const pctVal = m.pct?.(s);
         lbl.textContent = pctVal != null && m.label === 'RAM' ? `RAM (${Math.round(pctVal)}%)` : m.label;
@@ -290,13 +292,13 @@ W.gauge = {
         if (!s) return;
         const raw = m.pct ? m.pct(s) : m.val(s);
         const p = raw == null ? 0 : (raw / (m.pct ? 100 : m.max(s))) * 100;
-        const warn = m.hot ? (raw > m.hot[1] ? '#ef4444' : raw > m.hot[0] ? '#f59e0b' : '') : (p >= 95 ? '#ef4444' : p >= 85 ? '#f59e0b' : '');
+        const warn = m.hot ? (raw > m.hot[1] ? 'var(--err)' : raw > m.hot[0] ? 'var(--text)' : '') : (p >= 95 ? 'var(--err)' : p >= 85 ? 'var(--text)' : '');
         dial.style.setProperty('--qc', warn || 'var(--q)');
         if (svg) svg.remove();
         dial.insertAdjacentHTML('afterbegin', ringSvg(p));
         svg = dial.firstElementChild;
         const [v, u] = metricText(m, s);
-        pct.replaceChildren(v, h('small', null, u));
+        pct.replaceChildren(dotText(v, { label: false }), h('small', null, u));
         sub.textContent = m.sub?.(s) || '';
       },
     };
@@ -322,7 +324,7 @@ W.chart = {
         if (!s) return;
         if (single) {
           const [v, u] = metricText(single, s);
-          main.replaceChildren(h('b', null, v), h('small', null, u), h('span', 'chips', single.sub?.(s) ? h('span', 'chip', single.sub(s)) : ''));
+          main.replaceChildren(dotText(v, { label: false }), h('small', null, u), h('span', 'chips', single.sub?.(s) ? h('span', 'chip', single.sub(s)) : ''));
           head.lastChild.textContent = single.title?.(s) || '';
         } else {
           main.replaceChildren(...keys.map((k) => {
@@ -370,8 +372,8 @@ W.meters = {
         // a laptop shows its battery ring instead of the drives; a desktop (no battery) still shows the drives
         const bat = pc.battery;
         if (bat) {
-          const low = bat.percent < 10 ? '#ef4444' : bat.percent < 20 ? '#f59e0b' : '#34d399';
-          items.push({ key: 'battery', label: bat.charging ? 'Charging' : 'Battery', icon: bat.charging ? 'charging' : 'battery', pct: bat.percent, text: bat.percent, unit: '%', detail: bat.charging ? 'Plugged in' : 'On battery', color: bat.charging ? '#34d399' : low });
+          const low = bat.percent < 10 ? 'var(--err)' : bat.percent < 20 ? 'var(--text)' : 'var(--text)';
+          items.push({ key: 'battery', label: bat.charging ? 'Charging' : 'Battery', icon: bat.charging ? 'charging' : 'battery', pct: bat.percent, text: bat.percent, unit: '%', detail: bat.charging ? 'Plugged in' : 'On battery', color: bat.charging ? 'var(--text)' : low });
         } else for (const dk of pc.disks || []) items.push(ring(`disk:${dk.name}`, dk.name === '/' ? 'Disk' : dk.name, dk.name === '/' ? 'disk' : dk.name, dk.usedGb, dk.totalGb, '#94a3b8'));
         sync(items);
       },
@@ -515,10 +517,10 @@ W.quotas = {
             dial.style.width = '86px';
             dial.style.height = '86px';
           }
-          if (l.percent >= 95 || l.severity === 'critical') dial.style.setProperty('--qc', '#ef4444');
-          else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', '#f59e0b');
+          if (l.percent >= 95 || l.severity === 'critical') dial.style.setProperty('--qc', 'var(--err)');
+          else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', 'var(--text)');
           dial.innerHTML = ringSvg(l.percent, pace?.elapsed); // numbers only
-          const pctEl = h('div', 'q-pct', String(Math.round(l.percent)), h('small', null, '%'));
+          const pctEl = h('div', 'q-pct', dotText(String(Math.round(l.percent)), { label: false }), h('small', null, '%'));
           if (compact) pctEl.style.fontSize = 'calc(22px * var(--widget-font-scale, 1))';
           dial.appendChild(pctEl);
           rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-label', l.label), p.id === 'codex' ? h('div', 'q-left', `${Math.max(0, Math.round(100 - l.percent))}% left`) : null, h('div', 'q-reset', fmtReset(l.resetsAt)),
@@ -990,7 +992,7 @@ W.pomodoro = {
       if (svg) svg.remove();
       dial.insertAdjacentHTML('afterbegin', ringSvg(100 * (1 - left / total())));
       svg = dial.firstElementChild;
-      time.textContent = fmtTime(left + 999);
+      time.replaceChildren(dotText(fmtTime(left + 999), { label: false }));
       phase.textContent = label();
       const tomatoes = st.count ? '🍅'.repeat(Math.min(st.count, 6)) + (st.count > 6 ? ` ×${st.count}` : '') : t('w.noSessionsToday');
       count.textContent = custom.bad ? `Sequence not understood: "${custom.bad}"`
@@ -1127,7 +1129,7 @@ W.push = {
         const pct = v.progress != null ? v.progress * 100 : Number.isFinite(num) ? ((num - min) / (max - min || 1)) * 100 : 0;
         const dial = h('div', 'g-dial');
         dial.innerHTML = ringSvg(pct);
-        dial.appendChild(h('div', 'g-val', fmtValue(v.value ?? Math.round(pct)), h('small', null, unit)));
+        dial.appendChild(h('div', 'g-val', dotText(String(fmtValue(v.value ?? Math.round(pct))), { label: false }), h('small', null, unit)));
         box.style.setProperty('--q', c || 'var(--cpu)');
         body = h('div', 'push-gauge', dial, v.sub ? h('div', 'g-sub', v.sub) : null);
       } else {

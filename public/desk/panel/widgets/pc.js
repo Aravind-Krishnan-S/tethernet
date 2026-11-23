@@ -1,6 +1,7 @@
 // Adapted from PhoneBox (MIT, © Ersin Koç), github.com/ersinkoc/phonebox @ bd2f626.
 import { $, API, D, PANEL_HEADERS, LOCALE, Q_STYLE, api, bridge, cfg, color, cssVar, rulesPaused, toggleRulesPause, fillIcon, fmtDur, fmtHM, fmtMem, gotoPageRef, gpuMem, gpusOf, h, haptic, openSheet, paceInfo, pad, pairedPcs, quotaProviders, r1, shortGpu, store, switchPc, t, tick, toast, transport } from '../main.js';
 import { W } from '../registry.js';
+import { dotText } from '../../../js/dotmatrix.js';
 import { canKillAnywhere, dialEl, every } from './helpers.js';
 
 // ---------------------------------------------------------------- phone & PC
@@ -65,7 +66,7 @@ W.batteries = {
       if (!data && !devices.length) { list.replaceChildren(h('div', 'empty', t('w.loading'))); return; }
       if (!devices.length) { list.replaceChildren(h('div', 'empty', 'No wireless devices report a battery level')); return; }
       list.replaceChildren(...devices.map((d) => {
-        const col = d.level <= low ? '#ef4444' : d.level <= low * 2 ? '#f59e0b' : '#22c55e';
+        const col = d.level <= low ? 'var(--err)' : d.level <= low * 2 ? 'var(--text)' : 'var(--text)';
         const row = h('div', 'bt-row' + (d.level <= low ? ' low' : ''),
           h('span', 'bt-ico', BAT_ICONS[d.kind] || '🔋'),
           h('span', 'bt-name', d.name),
@@ -372,7 +373,7 @@ W.battery = {
       if (!bridge) { dial.set(0, '—'); sub.textContent = 'Only on the phone'; return; }
       try {
         const b = JSON.parse(bridge.battery());
-        box.style.setProperty('--q', b.plugged ? '#22c55e' : b.level <= 20 ? '#ef4444' : b.level <= 40 ? '#f59e0b' : '#84cc16');
+        box.style.setProperty('--q', b.plugged ? 'var(--text)' : b.level <= 20 ? 'var(--err)' : b.level <= 40 ? 'var(--text)' : 'var(--text)');
         dial.set(b.level, b.level, '%');
         sub.textContent = (b.plugged ? '⚡ Charging' : 'On battery') + (b.temp ? ` · ${b.temp.toFixed(0)}°C` : '');
       } catch (_) {}
@@ -471,7 +472,7 @@ W.quotaring = {
       const l = p?.limits?.[idx];
       if (!l) { dial.set(0, '—'); label.textContent = `${st.logo} ${p?.name || prov}`; sub.textContent = D.quotas ? 'No data' : 'Waiting…'; return; }
       const pace = paceInfo(l);
-      dial.style.setProperty('--qc', l.percent >= 95 ? '#ef4444' : l.percent >= 80 ? '#f59e0b' : 'var(--q)');
+      dial.style.setProperty('--qc', l.percent >= 95 ? 'var(--err)' : l.percent >= 80 ? 'var(--text)' : 'var(--q)');
       dial.set(l.percent, Math.round(l.percent), '%', pace?.elapsed);
       label.textContent = `${st.logo} ${p.name} · ${l.label}`;
       sub.textContent = l.resetsAt ? 'resets in ' + fmtDur(l.resetsAt - Date.now()) : '';
@@ -484,7 +485,8 @@ W.quotaring = {
 W.volume = {
   needs: ['state'],
   create(box) {
-    const fill = h('i'), bar = h('div', 'vb', fill), pct = h('div', 'vb-v', '--');
+    const fill = h('i'), bar = h('div', 'vb', fill), pct = h('div', 'vb-v'), pctDm = dotText('--', { label: false }), pctUnit = h('small');
+    pct.append(pctDm, pctUnit);
     const mute = h('button', 'pb', '🔇'), down = h('button', 'pb', '−'), up = h('button', 'pb', '+');
     box.append(h('div', 'w-title', 'Volume'), h('div', 'vb-row', bar, pct), h('div', 'pomo-btns', mute, down, up));
     let dragging = false, timer = 0, level = 0;
@@ -494,7 +496,7 @@ W.volume = {
       box.classList.toggle('vert', vertical());
       fill.style[vertical() ? 'height' : 'width'] = v + '%';
       fill.style[vertical() ? 'width' : 'height'] = '100%';
-      pct.textContent = muted ? 'muted' : v + '%';
+      pctDm.set(muted ? 'MUTE' : String(v)); pctUnit.textContent = muted ? '' : '%';
       box.classList.toggle('muted', !!muted);
     };
     const fromPointer = (e) => {
@@ -518,7 +520,7 @@ W.volume = {
       box.classList.toggle('unavailable', (!a || a.canControl === false));
       mute.disabled = down.disabled = up.disabled = (!a || a.canControl === false);
       if (a && !dragging) paint(a.volume, a.muted);
-      else if (!a) { pct.textContent = 'n/a'; fill.style.width = fill.style.height = '0'; }
+      else if (!a) { pctDm.set('N/A'); pctUnit.textContent = ''; fill.style.width = fill.style.height = '0'; }
     } };
   },
 };
@@ -578,7 +580,7 @@ W.chargecare = {
       q('.cc-fg').style.strokeDasharray = `${(C * b.level) / 100} ${C}`;
       q('.cc-pct').textContent = b.level + '%';
       q('.cc-state').textContent = b.plugged ? '⚡' : '🔋';
-      const col = b.level <= 20 ? '#ef4444' : ch.enabled && b.level > max ? '#f59e0b' : b.plugged ? '#22c55e' : 'rgb(var(--ambient))';
+      const col = b.level <= 20 ? 'var(--err)' : ch.enabled && b.level > max ? 'var(--text)' : b.plugged ? 'var(--text)' : 'rgb(var(--ambient))';
       box.style.setProperty('--cc', col);
       q('.cc-text').textContent = !ch.enabled ? `Battery care is off${b.temp ? ` · ${b.temp.toFixed(0)} °C` : ''}`
         : b.plugged ? `Charges up to ${max}%` + (b.level >= max ? ' · power off soon' : '') : `Charges again at ${min}%`;
@@ -644,7 +646,7 @@ W.gpu = {
       if (c) e.style.setProperty('--c', c);
       return e;
     };
-    const heat = (t, max) => (t >= max - 5 ? '#ef4444' : t >= max - 15 ? '#f59e0b' : '#f97316');
+    const heat = (t, max) => (t >= max - 5 ? 'var(--err)' : t >= max - 15 ? 'var(--text)' : 'var(--text)');
     return {
       update() {
         const g = gpusOf(D.state)[idx];

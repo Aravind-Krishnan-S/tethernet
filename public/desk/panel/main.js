@@ -5,6 +5,7 @@
 import { W } from './registry.js';
 import './appearance.js';
 import { cached } from './widgets/helpers.js';
+import { segDash } from '../../js/dotmatrix.js';
 import './widgets/basic.js';
 import './widgets/stack.js';
 import './widgets/time.js';
@@ -190,7 +191,8 @@ export const ago = (ts) => { const d = Date.now() - ts; return d < 60_000 ? t('t
 export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString());
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB');
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
+// Instrument: every series is drawn in the reading colour or one of its greys; a metric's own hue is ignored.
+export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : cssVar('--text'));
 
 export let toastTimer = 0;
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
@@ -215,7 +217,7 @@ export function chart(canvas, series, opts = {}) {
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   if (opts.grid) {
-    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.strokeStyle = cssVar('--line');
     g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }
@@ -237,17 +239,14 @@ export function chart(canvas, series, opts = {}) {
     g.lineTo(w, hh);
     g.lineTo(x0, hh);
     g.closePath();
-    const grad = g.createLinearGradient(0, 0, 0, hh);
-    grad.addColorStop(0, s.color + '55');
-    grad.addColorStop(1, s.color + '00');
-    g.fillStyle = grad;
+    g.fillStyle = s.color + '1f'; // Instrument: a flat tint, no gradient
     g.fill();
   }
 }
 
 export function ringSvg(pct, elapsed) {
+  // Instrument: a ring of separate arcs (a round segmented meter), the lit ones counted from the top
   const r = 42, c = 2 * Math.PI * r;
-  const off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
   let tick = '';
   if (elapsed != null) {
     const a = elapsed * 2 * Math.PI;
@@ -255,8 +254,8 @@ export function ringSvg(pct, elapsed) {
     const [x1, y1] = p(35), [x2, y2] = p(49);
     tick = `<line class="pace" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   }
-  return `<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="${r}"/>` +
-    `<circle class="fg" cx="50" cy="50" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>${tick}</svg>`;
+  return `<svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="${r}" stroke-dasharray="${segDash(100, c)}"/>` +
+    `<circle class="fg" cx="50" cy="50" r="${r}" stroke-dasharray="${segDash(pct, c)}"/>${tick}</svg>`;
 }
 
 // ---------------------------------------------------------------- metrics (stat, gauge, chart widgets)
@@ -772,7 +771,7 @@ export function fmtValue(x) {
   if (typeof x === 'boolean') return x ? 'On' : 'Off';
   return x == null ? '—' : String(x);
 }
-export const LEVEL_COLOR = { ok: '#22c55e', success: '#22c55e', warn: '#f59e0b', warning: '#f59e0b', error: '#ef4444', fail: '#ef4444', failure: '#ef4444', info: '#60a5fa' };
+export const LEVEL_COLOR = { ok: 'var(--text)', success: 'var(--text)', warn: 'var(--text)', warning: 'var(--text)', error: 'var(--err)', fail: 'var(--err)', failure: 'var(--err)', info: 'var(--muted)' };
 export const levelOf = (v) => v.level || (typeof v.value === 'string' ? (/^(ok|pass(ed)?|success|green|up|online)$/i.test(v.value) ? 'ok'
   : /^(fail(ed|ure)?|error|red|down|offline|broken)$/i.test(v.value) ? 'error' : /^(running|pending|building|warn(ing)?|yellow)$/i.test(v.value) ? 'warn' : '') : '');
 

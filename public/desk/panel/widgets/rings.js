@@ -1,6 +1,7 @@
 // Ring gauges (Tethernet), in the style of a phone's battery widget: a thick ring, the icon inside it, the figure large
 // underneath and the name small under that. The same numbers a bar shows, in a fraction of the space.
 import { h } from '../main.js';
+import { dotText, segDash } from '../../../js/dotmatrix.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -31,17 +32,21 @@ export function ringCell() {
     for (const [k, v] of Object.entries({ cx: 22, cy: 22, r: 18.5, pathLength: 100, class: cls })) c.setAttribute(k, String(v));
     return c;
   };
-  const fg = circle('rg-fg');
-  svg.append(circle('rg-bg'), fg);
+  const fg = circle('rg-fg'), bg = circle('rg-bg');
+  bg.style.strokeDasharray = segDash(100, 100, 24);   // Instrument: the ring is a row of separate arcs
+  svg.append(bg, fg);
   const icon = h('div', 'rg-icon'), value = h('div', 'rg-value'), name = h('div', 'rg-name');
+  let num = null, unitEl = null;
   const cell = h('div', 'rg-cell', h('div', 'rg-ring', svg, icon), value, name);
   cell.setAttribute('role', 'img');
   cell.set = ({ pct, text, unit, label, detail, color, icon: ic }) => {
     const p = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
-    fg.style.strokeDasharray = `${p} 100`;
+    fg.style.strokeDasharray = segDash(p, 100, 24);
     cell.style.setProperty('--rc', color || '');
     if (cell.dataset.icon !== String(ic)) { cell.dataset.icon = String(ic); setIcon(icon, ic); }
-    value.replaceChildren(String(text), unit ? h('small', null, unit) : '');
+    if (!num) { num = dotText('', { label: false }); unitEl = h('small'); value.replaceChildren(num, unitEl); }
+    num.set(String(text));
+    unitEl.textContent = unit || '';
     name.textContent = label;
     cell.title = detail ? `${label}: ${detail}` : label;   // the exact figures, on hover
     cell.setAttribute('aria-label', `${label}: ${text}${unit || ''}${detail ? ', ' + detail : ''}`);
@@ -66,4 +71,4 @@ export function ringList(root) {
 }
 
 /** Usage colours: the card's own colour, amber from 85 %, red from 95 %. */
-export const usageColor = (pct, base) => (pct >= 95 ? '#ef4444' : pct >= 85 ? '#f59e0b' : base);
+export const usageColor = (pct, base) => (pct >= 95 ? 'var(--err)' : base);

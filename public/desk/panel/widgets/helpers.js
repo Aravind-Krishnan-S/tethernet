@@ -1,5 +1,6 @@
 // Adapted from PhoneBox (MIT, © Ersin Koç), github.com/ersinkoc/phonebox @ bd2f626.
 import { $, LOCALE, cfg, h, ringSvg, safeFetch, sizeCanvas, store } from '../main.js';
+import { dotText } from '../../../js/dotmatrix.js';
 
 // ---------------------------------------------------------------- more widgets: helpers
 export const inflight = {};
@@ -52,7 +53,8 @@ export function dialEl() {
     if (svg) svg.remove();
     dial.insertAdjacentHTML('afterbegin', ringSvg(pct, elapsed)); // numbers only
     svg = dial.firstElementChild;
-    val.replaceChildren(String(text), unit ? h('small', null, unit) : '');
+    // Instrument: the figure is a dot-matrix numeral
+    val.replaceChildren(dotText(String(text), { label: false }), unit ? h('small', null, unit) : '');
   };
   return dial;
 }

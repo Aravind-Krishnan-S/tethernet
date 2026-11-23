@@ -1,5 +1,5 @@
 // Adapted from PhoneBox (MIT, © Ersin Koç), github.com/ersinkoc/phonebox @ bd2f626.
-import { $, ago, h, proxied, safeFetch, store, t, tick } from '../main.js';
+import { $, ago, cssVar, h, proxied, safeFetch, store, t, tick } from '../main.js';
 import { W } from '../registry.js';
 import { cached, every, fmtNum, lines, pctSpan, sparkLine } from './helpers.js';
 
@@ -51,7 +51,7 @@ W.exchange = {
           const last = series.at(-1), prev = series.at(-2) ?? last;
           const c = h('canvas', 'fx-sp');
           const row = h('div', 'fx-i', h('b', null, s), h('span', 'fx-v', fmtNum(last)), pctSpan(((last - prev) / prev) * 100), c);
-          requestAnimationFrame(() => sparkLine(c, series, last >= series[0] ? '#22c55e' : '#ef4444'));
+          requestAnimationFrame(() => sparkLine(c, series, last >= series[0] ? cssVar('--text') : cssVar('--err')));
           return row;
         }));
       } catch (_) { list.replaceChildren(h('div', 'empty', t('w.ratesUnavailable'))); return false; }
@@ -73,7 +73,7 @@ W.crypto = {
         list.replaceChildren(...d.map((c) => {
           const cv = h('canvas', 'fx-sp');
           const series = c.sparkline_in_7d?.price || [];
-          requestAnimationFrame(() => sparkLine(cv, series, (c.price_change_percentage_24h ?? 0) >= 0 ? '#22c55e' : '#ef4444'));
+          requestAnimationFrame(() => sparkLine(cv, series, (c.price_change_percentage_24h ?? 0) >= 0 ? cssVar('--text') : cssVar('--err')));
           return h('div', 'fx-i', h('b', null, (c.symbol || '').toUpperCase()), h('span', 'fx-v', fmtNum(c.current_price)), pctSpan(c.price_change_percentage_24h ?? 0), cv);
         }));
       } catch (_) { list.replaceChildren(h('div', 'empty', t('w.pricesUnavailable'))); return false; }

@@ -151,3 +151,14 @@ export function segMeter({ cells = 20, vertical = false, label = '' } = {}) {
   el.set(0);
   return el;
 }
+
+/** A stroke-dasharray that draws a ring of `segs` separate arcs with the first `pct` percent of them lit (a round meter). */
+export function segDash(pct, total, segs = 36, gap = 0.3) {
+  const p = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
+  const k = Math.round((p / 100) * segs);
+  const step = total / segs, on = step * (1 - gap), off = step - on;
+  const fmt = (n) => n.toFixed(2);
+  return `${(`${fmt(on)} ${fmt(off)} `).repeat(k)}0 ${fmt(total)}`;
+}
+/** The dasharray for the unlit track of such a ring. */
+export const segTrack = (total, segs = 36, gap = 0.3) => segDash(100, total, segs, gap);
