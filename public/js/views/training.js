@@ -2,6 +2,7 @@
 // A form to start a run (distributed training, a sweep, or shards), a device check, and a live list of runs with
 // charts drawn from the lines scripts print: `[tether] step=120 loss=0.43`.
 import { h, icon, clear, api, toast, busy, ago, duration } from '../lib.js';
+import { inspectRun } from '../inspectors.js';
 
 const CSS_HREF = '/css/training.css';
 const MODES = {
@@ -266,6 +267,7 @@ export function createTraining({ getState, refreshAll }) {
         latest ? h('div', { class: 'tr-latest' }, latest) : null,
         r.best ? h('div', { class: 'tr-latest' }, `Best so far: run ${r.best.index + 1} (${r.metric} ${THIN(r.best.value)})`) : null),
       h('div', { class: 'tr-card-actions' },
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => inspectRun(r.id, { onChange: () => loadList() }) }, icon('panel-right-open', 'sm'), 'Inspect'),
         c.toggle,
         live ? h('button', { class: 'btn sm danger', type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await api('/api/training/stop', { id: r.id }); await loadList(); })(e) }, icon('square', 'sm'), 'Stop') : null,
         live ? null : h('button', { class: 'btn sm', type: 'button', onclick: (e) => busy(e.currentTarget, async () => { const full = c.full?.spec ? c.full : await api(`/api/training/run?id=${r.id}`); fillForm(full.spec); })(e) }, icon('rotate-ccw', 'sm'), 'Re-run'),

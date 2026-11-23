@@ -15,6 +15,8 @@ kbd {
 /* ---------- shell (computers) ---------- */
 
 .shell { min-height: 100dvh; }
+.view { grid-template-columns: minmax(0, 1fr); }
+body { overflow-x: hidden; }
 .rail {
   position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; width: var(--rail);
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0;
@@ -280,6 +282,7 @@ kbd {
     padding: calc(var(--top) + var(--status) + var(--subnav) + env(safe-area-inset-top) + 12px) max(16px, env(safe-area-inset-left)) calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right));
   }
   .shell[data-tabs="1"] { --subnav: 44px; }
+  body:not(.kb-open) .term-view { height: calc(100dvh - var(--top) - var(--status) - var(--subnav) - var(--tabbar) - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .tabbar {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
     height: calc(var(--tabbar) + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
