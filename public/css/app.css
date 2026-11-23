@@ -1,113 +1,115 @@
-/* ---------- tokens ---------- */
+/* ---------- tokens: Instrument ----------
+   Pure black canvas, hairline square modules, white readings, one red signal. The light theme is the exact negative
+   (white canvas, black readings); the signal red is the only hue in either. Everything else in the app reads these. */
 
 :root {
   color-scheme: light;
-  --page: #f3f3f0;
-  --panel: #fcfcfb;
-  --raised: #ffffff;
-  --sunken: #ebebe7;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-3: #6b6a65;
-  --axis: #898781;
-  --line: #e1e0d9;
-  --line-2: #c3c2b7;
-  --hover: rgba(11, 11, 11, 0.045);
-  --press: rgba(11, 11, 11, 0.08);
-  --ring: rgba(11, 11, 11, 0.10);
-  --focus: #2a78d6;
-  --link: #1c5cab;
-  --select: rgba(42, 120, 214, 0.16);
+  --page: #ffffff;
+  --panel: #e5e5e5;       /* module */
+  --raised: #d9d9d9;      /* a key or control sitting on a module */
+  --sunken: #f2f2f2;
+  --ink: #000000;         /* reading */
+  --ink-2: #333333;
+  --ink-3: #666666;       /* label */
+  --axis: #999999;
+  --line: #d1d1d1;        /* hairline */
+  --line-2: #b0b0b0;
+  --hover: rgba(0, 0, 0, 0.06);
+  --press: rgba(0, 0, 0, 0.12);
+  --ring: rgba(0, 0, 0, 0.14);
+  --focus: #000000;
+  --link: #000000;
+  --select: rgba(0, 0, 0, 0.16);
+  --signal: #e8212a;      /* the one red: alerts and live states */
 
-  --cpu: #2a78d6;
-  --mem: #eb6834;
-  --down: #1baf7a;
-  --up: #eda100;
-  --dread: #e87ba4;
-  --dwrite: #008300;
-  --gpu-a: #6250d6;
-  --gpu-b: #e34948;
+  --cpu: #000000;
+  --mem: #595959;
+  --down: #000000;
+  --up: #7f7f7f;
+  --dread: #000000;
+  --dwrite: #7f7f7f;
+  --gpu-a: #000000;
+  --gpu-b: #7f7f7f;
 
-  --good: #0ca30c;
-  --good-ink: #006300;
-  --warn: #fab219;
-  --bad: #d03b3b;
+  --good: #000000;
+  --good-ink: #000000;
+  --warn: var(--signal);
+  --bad: var(--signal);
 
-  --shadow-pop: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px -6px rgba(11, 11, 11, 0.16);
-  --term-bg: #fcfcfb;
+  --shadow-pop: none;
+  --term-bg: #ffffff;
 
   --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  --r-sm: 6px;
-  --r: 10px;
-  --r-lg: 14px;
-  --sidebar: 232px;
-  --tabbar: 58px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mono: "Space Mono", "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-sm: 0;
+  --r: 0;
+  --r-lg: 0;
+  --sidebar: 64px;
+  --tabbar: 56px;
+  --alertbar: 36px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --panel: #1a1a19;
-    --raised: #222220;
-    --sunken: #141413;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --ink-3: #9a998f;
-    --axis: #898781;
-    --line: #2c2c2a;
-    --line-2: #383835;
-    --hover: rgba(255, 255, 255, 0.05);
-    --press: rgba(255, 255, 255, 0.09);
-    --ring: rgba(255, 255, 255, 0.10);
-    --focus: #5598e7;
-    --link: #86b6ef;
-    --select: rgba(57, 135, 229, 0.24);
-    --cpu: #3987e5;
-    --mem: #d95926;
-    --down: #199e70;
-    --up: #c98500;
-    --dread: #d55181;
-    --dwrite: #008300;
-    --gpu-a: #9085e9;
-    --gpu-b: #e66767;
-    --good-ink: #0ca30c;
-    --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
-    --term-bg: #141413;
+    --page: #000000;
+    --panel: #1a1a1a;
+    --raised: #262626;
+    --sunken: #0d0d0d;
+    --ink: #ffffff;
+    --ink-2: #cccccc;
+    --ink-3: #999999;
+    --axis: #666666;
+    --line: #2e2e2e;
+    --line-2: #474747;
+    --hover: rgba(255, 255, 255, 0.07);
+    --press: rgba(255, 255, 255, 0.13);
+    --ring: rgba(255, 255, 255, 0.14);
+    --focus: #ffffff;
+    --link: #ffffff;
+    --select: rgba(255, 255, 255, 0.22);
+    --signal: #ff3030;
+    --cpu: #ffffff;
+    --mem: #a6a6a6;
+    --down: #ffffff;
+    --up: #808080;
+    --dread: #ffffff;
+    --dwrite: #808080;
+    --gpu-a: #ffffff;
+    --gpu-b: #808080;
+    --term-bg: #000000;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d;
-  --panel: #1a1a19;
-  --raised: #222220;
-  --sunken: #141413;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --ink-3: #9a998f;
-  --axis: #898781;
-  --line: #2c2c2a;
-  --line-2: #383835;
-  --hover: rgba(255, 255, 255, 0.05);
-  --press: rgba(255, 255, 255, 0.09);
-  --ring: rgba(255, 255, 255, 0.10);
-  --focus: #5598e7;
-  --link: #86b6ef;
-  --select: rgba(57, 135, 229, 0.24);
-  --cpu: #3987e5;
-  --mem: #d95926;
-  --down: #199e70;
-  --up: #c98500;
-  --dread: #d55181;
-  --dwrite: #008300;
-  --gpu-a: #9085e9;
-  --gpu-b: #e66767;
-  --good-ink: #0ca30c;
-  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.7);
-  --term-bg: #141413;
+  --page: #000000;
+  --panel: #1a1a1a;
+  --raised: #262626;
+  --sunken: #0d0d0d;
+  --ink: #ffffff;
+  --ink-2: #cccccc;
+  --ink-3: #999999;
+  --axis: #666666;
+  --line: #2e2e2e;
+  --line-2: #474747;
+  --hover: rgba(255, 255, 255, 0.07);
+  --press: rgba(255, 255, 255, 0.13);
+  --ring: rgba(255, 255, 255, 0.14);
+  --focus: #ffffff;
+  --link: #ffffff;
+  --select: rgba(255, 255, 255, 0.22);
+  --signal: #ff3030;
+  --cpu: #ffffff;
+  --mem: #a6a6a6;
+  --down: #ffffff;
+  --up: #808080;
+  --dread: #ffffff;
+  --dwrite: #808080;
+  --gpu-a: #ffffff;
+  --gpu-b: #808080;
+  --term-bg: #000000;
 }
 
 /* ---------- base ---------- */

@@ -2,6 +2,7 @@ import { h, icon, clear, api, toast, busy, busyNow, bytes, rate, pct, duration, 
 import { live } from '../state.js';
 import { chart } from '../charts.js';
 import { appIcon, loadAppIcons } from '../appicons.js';
+import { dotText } from '../dotmatrix.js';
 import { gpuColor, gpuShortName, gpuKind, engineLine, gpuMemory, sensorLine, memText } from '../gpu.js';
 
 const SORTS = [['cpu', 'CPU'], ['mem', 'Memory'], ['gpu', 'GPU']];
@@ -70,12 +71,14 @@ export function mount(main) {
     const f = d.fans;
     if (!f.list.length) {
       fanValue.textContent = 'Not available';
+      fanValue._dm = null;
       clear(fanDetail, f.hint || 'This device doesn’t report fan speeds.');
       clear(fanList);
       return;
     }
     const top = Math.max(...f.list.map((x) => x.rpm));
-    clear(fanValue, top.toLocaleString(), h('small', null, ' RPM'));
+    setValue(fanValue, String(top));
+    fanValue.querySelector('small').textContent = 'RPM';
     clear(fanDetail, f.list.length === 1 ? f.list[0].name : `${f.list.length} fans · fastest shown`, f.source && h('div', null, `via ${f.source}`));
     const scale = Math.max(6000, top);
     clear(fanList, f.list.map((x) => h('div', { class: 'fan' },
@@ -419,10 +422,13 @@ function perfRow(name, color) {
   return { el, value, detail, chart: chartEl };
 }
 
+// Big readings are dot-matrix numerals; the unit stays plain text beside them.
 function setValue(el, text) {
   const m = /^([\d.]+)(%?)$/.exec(text);
-  if (m) clear(el, m[1], h('small', null, m[2]));
-  else el.textContent = text;
+  if (!m) { el._dm = null; el.textContent = text; return; }
+  if (!el._dm) { el._dm = dotText(m[1], { label: false }); el._unit = h('small'); el.replaceChildren(el._dm, el._unit); }
+  el._dm.set(m[1]);
+  el._unit.textContent = m[2];
 }
 
 function pairLine(ic, color, label, value) {

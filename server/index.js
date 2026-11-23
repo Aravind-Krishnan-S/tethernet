@@ -57,6 +57,8 @@ const ICONS = [
   'key-round', 'monitor-off', 'settings', 'circle-x', 'square-x', 'corner-down-left',
   'download', 'upload', 'folder', 'folder-plus', 'file', 'file-text', 'file-image', 'file-video', 'file-audio', 'file-archive', 'pencil', 'trash-2',
   'gauge', 'sliders-horizontal', 'leaf', 'plug', 'history', 'fan', 'bot', 'send', 'play', 'square', 'rotate-ccw', 'ellipsis', 'hard-drive-upload', 'workflow', 'badge-check', 'triangle-alert', 'shield-check', 'circle-help', 'users', 'user-plus', 'link', 'eye', 'eye-off', 'lock-keyhole', 'layout-dashboard',
+  // Instrument look: home key, menu key, media and volume keys
+  'house', 'menu', 'skip-back', 'skip-forward', 'pause', 'volume-1', 'volume-2', 'volume-x',
 ];
 
 function buildSprite() {

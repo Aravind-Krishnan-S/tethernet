@@ -2,6 +2,9 @@ import { h, icon, mark, clear, api, socketUrl, toast, store, busy } from './lib.
 import { live } from './state.js';
 import { startAutoShare, stopAutoShare } from './geo.js';
 import { connectQr, openConnectDialog } from './connectqr.js';
+import { actions } from './actions.js';
+import { alertBar, setFriendRequests } from './alerts.js';
+import * as homeView from './views/home.js';
 import * as liveView from './views/live.js';
 import * as historyView from './views/history.js';
 import * as appsView from './views/apps.js';
@@ -17,6 +20,7 @@ import * as friendsView from './views/friends.js';
 import * as remoteView from './views/remote.js';
 
 const VIEWS = {
+  home: { title: 'Home', icon: 'house', mod: homeView },
   live: { title: 'Live', icon: 'activity', mod: liveView },
   files: { title: 'Files', icon: 'folder', mod: filesView },
   hub: { title: 'Hub', icon: 'workflow', mod: hubView },
@@ -29,12 +33,12 @@ const VIEWS = {
   security: { title: 'Security', icon: 'shield-check', mod: securityView },
   friends: { title: 'Friends', icon: 'users', mod: friendsView },
   setup: { title: 'Setup guide', icon: 'circle-help', mod: setupView },
-  more: { title: 'More', icon: 'ellipsis', mod: moreView },
+  more: { title: 'Menu', icon: 'menu', mod: moreView },
 };
-// The phone's tab bar has room for five; the rest live under More.
-const TABS = ['live', 'apps', 'hub', 'ai', 'more'];
-const MORE = ['files', 'remote', 'terminal', 'history', 'devices', 'friends', 'security', 'setup'];
-const SIDEBAR = ['live', 'files', 'hub', 'ai', 'remote', 'terminal', 'apps', 'history', 'devices', 'friends', 'security', 'setup'];
+// The strip of square keys: the side strip on a computer, the bottom strip on a phone. The menu key opens every section
+// (the keys that are not on the strip live there).
+const TABS = ['home', 'files', 'hub', 'ai', 'more'];
+const SIDEBAR = ['home', 'live', 'files', 'hub', 'ai', 'remote', 'terminal', 'history', 'devices', 'more'];
 
 const root = document.getElementById('app');
 let current = null; // { name, cleanup }
@@ -296,6 +300,7 @@ function watchFriendRequests() {
     if (document.hidden || current?.name === 'friends') return;
     let list = [];
     try { list = (await api('/api/friends')).requests; } catch { return; }
+    setFriendRequests(list.length);
     for (const r of list) {
       if (seenRequests.has(r.id)) continue;
       seenRequests.add(r.id);
@@ -307,36 +312,43 @@ function watchFriendRequests() {
 function startApp() {
   themeBtns = [];
   connDots = [];
-  const link = (name) => ({ name, el: h('a', { href: `#/${name}` }, icon(VIEWS[name].icon), VIEWS[name].title) });
+  const link = (name) => ({ name, el: h('a', { class: 'key', href: `#/${name}`, title: VIEWS[name].title, 'aria-label': VIEWS[name].title }, icon(VIEWS[name].icon), h('span', { class: 'kl' }, VIEWS[name].title)) });
   const sideLinks = SIDEBAR.map(link);
   const tabLinks = TABS.map(link);
   navLinks = [...sideLinks, ...tabLinks];
   watchFriendRequests();
 
-  const themeSide = h('button', { class: 'btn ghost sm', onclick: cycleTheme });
+  // The shell's quick actions are shared with the home keys and the menu.
+  actions.lock = lockLaptop;
+  actions.screenOff = screenOff;
+  actions.theme = async () => cycleTheme();
+  actions.signOut = signOut;
+  actions.phone = async () => openConnectDialog();
+
+  const themeSide = h('button', { class: 'key icon-only', type: 'button' });
   themeBtns.push(themeSide);
-  hostEl = h('div', { class: 'host' }, icon('laptop'), h('strong', null, '…'), h('span', null, '…'));
+  hostEl = h('div', { class: 'host' }, h('strong', null, '…'), h('span', null, '…'));
 
-  const lockSide = h('button', { class: 'btn' }, icon('lock'), 'Lock laptop');
+  const lockSide = h('button', { class: 'key', type: 'button', title: 'Lock laptop', 'aria-label': 'Lock laptop' }, icon('lock'));
   lockSide.onclick = busy(lockSide, lockLaptop);
-  const screenSide = h('button', { class: 'btn' }, icon('monitor-off'), 'Screen off');
+  const screenSide = h('button', { class: 'key', type: 'button', title: 'Screen off', 'aria-label': 'Screen off' }, icon('monitor-off'));
   screenSide.onclick = busy(screenSide, screenOff);
-  const outSide = h('button', { class: 'btn ghost sm' }, icon('log-out'), 'Sign out');
-  outSide.onclick = busy(outSide, signOut);
 
-  // A shortcut to History beside the logo and connection status, so it is one tap from anywhere.
-  const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
-  const histSide = historyLink(), histTop = historyLink();
-  navLinks.push(histSide, histTop);
+  // A shortcut to History beside the brand on a phone, so it is one tap from anywhere.
+  const historyLink = () => ({ name: 'history', el: h('a', { class: 'btn ghost sm hist-btn icon-only', href: '#/history', 'aria-label': 'History', title: 'History' }, icon('history', 'sm'), h('span', { class: 'hl' }, 'History')) });
+  const histTop = historyLink();
+  navLinks.push(histTop);
   // Switch to the desk panel: this device becomes a full-screen dashboard and touch deck for the computer.
-  const deskLink = () => h('a', { class: 'btn ghost sm desk-btn', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
+  const deskKey = h('a', { class: 'key', href: '/desk/', title: 'Desk panel: full-screen widgets and touch controls', 'aria-label': 'Desk panel' }, icon('layout-dashboard'));
+  const deskTop = () => h('a', { class: 'btn ghost sm desk-btn icon-only', href: '/desk/', 'aria-label': 'Desk panel', title: 'Desk panel: full-screen widgets and touch controls' }, icon('layout-dashboard', 'sm'), h('span', { class: 'hl' }, 'Desk panel'));
+
+  const alerts = alertBar();
+  appOffs.push(alerts.destroy);
 
   const sidebar = h('aside', { class: 'sidebar' },
-    h('div', { class: 'brand' }, mark(), 'Tethernet', histSide.el),
-    hostEl,
-    deskLink(),
+    h('a', { class: 'brand', href: '#/home', 'aria-label': 'Tethernet home', title: 'Tethernet' }, mark()),
     h('nav', { class: 'nav', 'aria-label': 'Sections' }, sideLinks.map((l) => l.el)),
-    h('div', { class: 'sidebar-foot' }, h('button', { class: 'btn ghost sm', onclick: openConnectDialog }, icon('smartphone'), 'Open on phone'), screenSide, lockSide, h('div', { class: 'row' }, themeSide, outSide)),
+    h('div', { class: 'sidebar-foot' }, deskKey, screenSide, lockSide, themeSide),
   );
 
   // Phone chrome
@@ -346,11 +358,12 @@ function startApp() {
   lockTop.onclick = busy(lockTop, lockLaptop);
   const screenTop = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Screen off', title: 'Turn the laptop screen off' }, icon('monitor-off'));
   screenTop.onclick = busy(screenTop, screenOff);
-  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'More', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
+  const menuBtn = h('button', { class: 'btn ghost icon-only', 'aria-label': 'Settings', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('settings'));
   const themeMenu = h('button', { onclick: cycleTheme });
   themeBtns.push(themeMenu);
   const pop = h('div', { class: 'menu-pop', role: 'menu', hidden: true },
     themeMenu,
+    h('button', { onclick: () => openConnectDialog() }, icon('smartphone'), 'Open on phone'),
     h('hr'),
     h('button', { onclick: () => signOut().catch((e) => toast(e.message, { error: true })) }, icon('log-out'), 'Sign out'),
   );
@@ -360,13 +373,13 @@ function startApp() {
   appOffs.push(() => document.removeEventListener('click', closeMenu));
 
   const topbar = h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot, histTop.el),
-    h('div', { class: 'acts' }, deskLink(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
+    h('a', { class: 'brand', href: '#/home' }, mark(), h('span', { class: 'top-host' }, 'Tethernet'), dot),
+    h('div', { class: 'acts' }, histTop.el, deskTop(), screenTop, lockTop, h('div', { class: 'menu' }, menuBtn, pop)),
   );
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, tabLinks.map((l) => l.el));
 
   mainEl = h('main', { class: 'main', id: 'main' });
-  clear(root, h('div', { class: 'shell' }, sidebar, topbar, mainEl, tabbar));
+  clear(root, h('div', { class: 'shell' }, alerts.el, sidebar, topbar, mainEl, tabbar));
   renderThemeButtons();
 
   signingOut = false;
@@ -410,14 +423,17 @@ function updateHost(sys) {
 function route() {
   if (!mainEl) return;
   const name = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  const view = VIEWS[name] ? name : 'live';
-  if (!VIEWS[name]) history.replaceState(null, '', '#/live');
+  const view = VIEWS[name] ? name : 'home';
+  if (!VIEWS[name]) history.replaceState(null, '', '#/home');
   if (current?.name === view) return;
   current?.cleanup?.();
   for (const l of navLinks) {
-    if (l.name === view || (l.name === 'more' && MORE.includes(view))) l.el.setAttribute('aria-current', 'page');
+    // the menu key lights up for every section that has no key of its own in that strip
+    const inStrip = l.el.closest('.sidebar') ? SIDEBAR : TABS;
+    if (l.name === view || (l.name === 'more' && !inStrip.includes(view))) l.el.setAttribute('aria-current', 'page');
     else l.el.removeAttribute('aria-current');
   }
+  if (view === 'friends') setFriendRequests(0);
   document.title = `${VIEWS[view].title} · Tethernet`;
   mainEl.replaceChildren();
   mainEl.scrollTop = 0;
