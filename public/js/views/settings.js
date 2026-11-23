@@ -4,6 +4,7 @@ import { live } from '../state.js';
 import { openConnectDialog } from '../connectqr.js';
 import { THEMES, getTheme, applyTheme } from '../theme.js';
 import { ALL_PLACES } from '../places.js';
+import { designPicker } from '../design.js';
 
 const THEME_LABEL = { auto: 'Match this device', light: 'Light', dark: 'Dark' };
 
@@ -30,6 +31,9 @@ export function mount(main) {
     h('section', { class: 'panel' },
       h('div', { class: 'panel-head' }, h('h2', null, 'Appearance')),
       setting('Theme', 'Dark is easiest on the eyes at night. “Match this device” follows its setting.', seg)),
+    h('section', { class: 'panel', 'aria-labelledby': 'set-design' },
+      h('div', { class: 'panel-head' }, h('div', null, h('h2', { id: 'set-design' }, 'Design'), h('p', null, 'Pick how Tethernet looks and works on this device.'))),
+      h('div', { class: 'panel-body' }, designPicker())),
     h('section', { class: 'panel' },
       h('div', { class: 'panel-head' }, h('h2', null, `This computer (${host()})`)),
       setting('Lock', 'Locks the Windows screen right now.', lock),

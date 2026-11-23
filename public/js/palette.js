@@ -3,6 +3,7 @@
 import { h, icon, clear, store } from './lib.js';
 import { ALL_PLACES, tabHash } from './places.js';
 import { fleet } from './fleet.js';
+import { DESIGNS, currentDesign, setDesign } from './design.js';
 
 function subsequence(q, text) {
   let i = 0, gaps = 0, last = -1;
@@ -59,6 +60,7 @@ export function createPalette(ctx) {
       { id: 'act:theme-light', group: 'Actions', icon: 'sun', title: 'Theme: light', keywords: 'theme light day appearance', run: () => A.setTheme('light') },
       { id: 'act:theme-auto', group: 'Actions', icon: 'sun-moon', title: 'Theme: match this device', keywords: 'theme auto system appearance', run: () => A.setTheme('auto') },
       { id: 'act:theme', group: 'Actions', icon: 'sun-moon', title: 'Toggle theme', keywords: 'theme switch appearance', run: () => A.setTheme('next') },
+      ...DESIGNS.map((d) => ({ id: `act:design-${d.id}`, group: 'Actions', icon: 'layout-dashboard', title: `Switch design: ${d.name}`, keywords: `design look theme style appearance ${d.id}`, hint: d.id === currentDesign() ? 'In use now' : d.blurb, run: () => setDesign(d.id) })),
       { id: 'act:signout', group: 'Actions', icon: 'log-out', title: 'Sign out', keywords: 'sign out logout leave', hint: 'Ends this browser’s sign-in', run: A.signOut },
     );
     for (const r of fleet.rows()) {
