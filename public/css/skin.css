@@ -243,7 +243,8 @@ body.rv-live .fab { display: none !important; }
 /* ---------- main area ---------- */
 
 .main { min-width: 0; }
-.view { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+.view { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.btn, a.btn { text-decoration: none; }
 .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .view-head > div:first-child { flex: 1 1 320px; min-width: 0; }
 .view-head .sub { margin-top: 4px; color: var(--ink-3); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -260,7 +261,7 @@ body.rv-live .fab { display: none !important; }
 .menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 
 :root[data-narrow="true"] .main {
-  padding: calc(var(--bar-h) + var(--bar-large) + 8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-left))
+  padding: calc(var(--bar-h) + var(--bar-large) + env(safe-area-inset-top)) max(16px, env(safe-area-inset-left))
            calc(var(--tabbar) + 96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right));
 }
 :root[data-narrow="true"][data-bar="small"] .main {
@@ -306,7 +307,7 @@ body.kb-open .term-view { height: calc(var(--vvh, 100dvh) - var(--bar-h) - 24px 
 :root[data-skin="material"] .btn.danger { color: var(--m-error); }
 :root[data-skin="material"] .btn.icon-only { width: 40px; padding: 0; border-radius: 50%; }
 :root[data-skin="material"] .btn.sm { padding: 0 14px; border-radius: 16px; min-height: 32px; }
-:root[data-skin="material"] .quick-btn { background: var(--m-secondary-container); color: var(--m-on-secondary-container); }
+:root[data-skin="material"] .quick-btn { background: var(--m-secondary-container); color: var(--m-on-secondary-container); border-color: transparent; }
 
 .seg { padding: 2px; }
 :root[data-skin="fluent"] .seg { border-radius: var(--r); }
@@ -437,3 +438,5 @@ body.kb-open .term-view { height: calc(var(--vvh, 100dvh) - var(--bar-h) - 24px 
   .shell, .nav-chev .icon, .tab-pill, .fab { transition: none !important; }
   .flyout, .flyout-scrim, .nav-item::before, .tab-pill { animation: none !important; }
 }
+.list-row .txt { flex: 1; }
+@media (max-width: 480px) { .auth-card { padding: 32px 16px 20px; } }
