@@ -66,6 +66,7 @@ export function mount(main) {
   const rowsBox = h('div', { class: 'dt-body', role: 'rowgroup' });
   const cells = new Map(); // row id -> { el, set(r) }
   const head = h('div', { class: 'dt-head dt-grid', role: 'row' },
+    h('span', { 'aria-hidden': 'true' }),
     ['Device', 'CPU', 'GPU', 'Memory', 'Power', 'Link', 'Jobs', 'Seen'].map((c, i) => h('span', { role: 'columnheader', class: `dt-h dt-c${i}` }, c)));
   const devSub = h('p');
   const devPanel = h('section', { class: 'panel', 'aria-labelledby': 'ov-dev' },
