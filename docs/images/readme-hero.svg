@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 1200 360">
+  <title id="title">Tethernet Control Room visual banner</title>
+  <desc id="desc">An abstract dashboard drawn in the accent color for Control Room.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#080D16"/><stop offset=".58" stop-color="#102448"/><stop offset="1" stop-color="#080D16"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#4285FF" stop-opacity=".28"/><stop offset="1" stop-color="#4285FF" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#FFFFFF" stroke-opacity=".055"/></pattern>
+    <linearGradient id="pane" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".14"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".025"/></linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="28" fill="url(#grid)"/>
+  <circle cx="890" cy="160" r="315" fill="url(#glow)"/>
+  <path d="M46 54H122" stroke="#4285FF" stroke-width="4" stroke-linecap="round"/>
+  <text x="46" y="91" fill="#4285FF" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">TETHERNET  /  DESIGN 01</text>
+  <text x="42" y="176" fill="#FFFFFF" font-family="Segoe UI,Arial,sans-serif" font-size="67" font-weight="750" letter-spacing="-3">Control Room</text>
+  <text x="46" y="226" fill="#DAE3F2" font-family="Segoe UI,Arial,sans-serif" font-size="23">The whole machine, in view.</text>
+  <rect x="46" y="272" width="202" height="40" rx="20" fill="#4285FF" fill-opacity=".15" stroke="#4285FF" stroke-opacity=".45"/>
+  <circle cx="66" cy="292" r="5" fill="#4285FF"/>
+  <text x="81" y="297" fill="#FFFFFF" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="650">PRIVATE BY DESIGN</text>
+  <g transform="translate(726 36)">
+    <rect width="424" height="288" rx="19" fill="#0A111C" stroke="#4285FF" stroke-opacity=".42"/>
+    <rect width="424" height="39" rx="19" fill="url(#pane)"/>
+    <circle cx="23" cy="20" r="5" fill="#4285FF"/><circle cx="41" cy="20" r="5" fill="#FFFFFF" opacity=".25"/><circle cx="59" cy="20" r="5" fill="#FFFFFF" opacity=".15"/>
+    <rect x="18" y="57" width="47" height="212" rx="9" fill="#FFFFFF" fill-opacity=".055"/>
+    <rect x="29" y="72" width="25" height="25" rx="6" fill="#4285FF" fill-opacity=".78"/>
+    <rect x="29" y="112" width="25" height="25" rx="6" fill="#FFFFFF" fill-opacity=".1"/>
+    <rect x="29" y="152" width="25" height="25" rx="6" fill="#FFFFFF" fill-opacity=".1"/>
+    <rect x="83" y="57" width="150" height="79" rx="10" fill="url(#pane)" stroke="#FFFFFF" stroke-opacity=".09"/>
+    <text x="98" y="83" fill="#C3D0E2" font-family="Segoe UI,Arial,sans-serif" font-size="11" letter-spacing="2">SYSTEM</text>
+    <text x="98" y="115" fill="#FFFFFF" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700">LIVE</text>
+    <rect x="244" y="57" width="161" height="79" rx="10" fill="url(#pane)" stroke="#FFFFFF" stroke-opacity=".09"/>
+    <text x="258" y="83" fill="#C3D0E2" font-family="Segoe UI,Arial,sans-serif" font-size="11" letter-spacing="2">DEVICE</text>
+    <circle cx="267" cy="106" r="6" fill="#4285FF"/>
+    <rect x="281" y="102" width="93" height="8" rx="4" fill="#FFFFFF" fill-opacity=".58"/>
+    <rect x="83" y="148" width="322" height="121" rx="10" fill="url(#pane)" stroke="#FFFFFF" stroke-opacity=".09"/>
+    <path d="M102 237C130 218 145 241 172 206S216 234 240 190S289 213 313 180S356 197 386 171" fill="none" stroke="#4285FF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M102 237C130 218 145 241 172 206S216 234 240 190S289 213 313 180S356 197 386 171V250H102Z" fill="#4285FF" fill-opacity=".10"/>
+  </g>
+</svg>

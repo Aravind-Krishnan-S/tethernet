@@ -1,16 +1,39 @@
 <div align="center">
 
-<img src="public/mark.svg" width="72" alt="Tethernet logo">
+<img src="docs/images/readme-hero.svg" alt="Tethernet Control Room banner" width="100%">
 
-# Tethernet — Control Room
+# Tethernet · Control Room
 
-**A dense desktop command center for people who want the whole machine in view.**
+**A dense desktop command center with a command bar, inspector, and live status.**
 
-[Download for Windows](installers/Tethernet-Control-Room-0.2.0-x64-setup.exe) · [Installer checksum](installers/README.md) · [Main project](https://github.com/Aravind-Krishnan-S/tethernet) · [CI](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml)
+[![CI](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml/badge.svg?branch=design%2Fa-control-room)](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml?query=branch%3Adesign%2Fa-control-room)
+![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-4178C0?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.2.0-3BBD93?style=flat-square)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-B38EFF?style=flat-square)](LICENSE)
+![Unsigned](https://img.shields.io/badge/installer-unsigned-F0B84D?style=flat-square)
+
+**[⬇ Download Windows setup](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/a-control-room/installers/Tethernet-Control-Room-0.2.0-x64-setup.exe)** · [View checksum](installers/README.md) · [See demos](#demo-screenshots) · [Install guide](#install-and-connect)
 
 </div>
 
-## Start here
+> [!IMPORTANT]
+> **Direct download:** [Tethernet Control Room for Windows x64](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/a-control-room/installers/Tethernet-Control-Room-0.2.0-x64-setup.exe) · [SHA-256 checksum](installers/README.md). This is an unsigned installer; Windows may show a publisher warning.
+
+## Demo screenshots
+
+<table>
+  <tr><th>Desktop</th><th>Phone</th></tr>
+  <tr>
+    <td width="74%"><a href="docs/images/demo-desktop.png"><img src="docs/images/demo-desktop.png" width="100%" alt="Tethernet Control Room desktop dashboard"></a></td>
+    <td width="26%"><a href="docs/images/demo-mobile.png"><img src="docs/images/demo-mobile.png" width="100%" alt="Tethernet Control Room phone layout"></a></td>
+  </tr>
+</table>
+
+<sub>Captured from this branch in an isolated local demo session. The device name and hardware details are anonymized; readings are illustrative. Tailscale was not connected for the capture.</sub>
+
+---
+
+## Install and connect
 
 This branch is one of four interface experiments built on the same Tethernet hub. The Windows x64 setup file is committed to this branch at **[installers/Tethernet-Control-Room-0.2.0-x64-setup.exe](installers/Tethernet-Control-Room-0.2.0-x64-setup.exe)**. It is an NSIS installer for version 0.2.0. The executable is unsigned, so Windows may show a publisher or SmartScreen warning; check the SHA-256 value in [installers/README.md](installers/README.md) before running it.
 
