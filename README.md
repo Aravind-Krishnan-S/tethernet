@@ -1,20 +1,58 @@
 <div align="center">
 
-<img src="public/mark.svg" width="72" alt="Tethernet logo">
+<img src="docs/images/readme-hero.svg" alt="Tethernet private device hub banner" width="100%">
 
 # Tethernet
 
-**A private control room for your own computers.** Watch a Windows PC, move files, run jobs, and use local AI from another device through your Tailscale network.
+**Your computers, one private control surface.** Monitor a Windows PC, move files, run jobs, and use local AI from another device over your Tailscale network.
 
-[Get started](#get-started) · [Choose a Windows installer](#choose-an-interface) · [How it works](#how-it-works) · [Security](#security-and-privacy)
+[![CI](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml?query=branch%3Amain)
+![Windows](https://img.shields.io/badge/hub-Windows-4178C0?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.13-43853D?style=flat-square)
+![Four designs](https://img.shields.io/badge/interfaces-4-B38EFF?style=flat-square)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-B38EFF?style=flat-square)](LICENSE)
 
-![CI](https://github.com/Aravind-Krishnan-S/tethernet/actions/workflows/ci.yml/badge.svg) · [Apache 2.0](LICENSE)
-
-<img src="docs/images/live.png" width="75%" alt="Tethernet live system view"> <img src="docs/images/phone-live.png" width="20%" alt="Tethernet live view on a phone">
-
-<sub>These screenshots show the main interface. The four design branches have their own layouts.</sub>
+**[⬇ Choose a Windows setup](#download-a-windows-app)** · [Explore the demos](#four-interfaces-one-hub) · [Run from source](#get-started) · [How it works](#how-it-works)
 
 </div>
+
+> [!TIP]
+> **Want to install it now?** Choose one of the four Windows x64 builds below. Each design branch has its own setup file, checksum, and guide.
+
+## Download a Windows app
+
+| Design | Experience | Windows x64 setup | Guide |
+| --- | --- | --- | --- |
+| **Control Room** | Dense desktop command center | [⬇ Direct download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/a-control-room/installers/Tethernet-Control-Room-0.2.0-x64-setup.exe) | [Explore](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/a-control-room) |
+| **Home Base** | Phone-first devices and scenes | [⬇ Direct download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/b-home-base/installers/Tethernet-Home-Base-0.2.0-x64-setup.exe) | [Explore](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/b-home-base) |
+| **Instrument** | Hardware-inspired live readings | [⬇ Direct download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/c-instrument/installers/Tethernet-Instrument-0.2.0-x64-setup.exe) | [Explore](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/c-instrument) |
+| **Continuity** | Familiar desktop and mobile patterns | [⬇ Direct download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/d-continuity/installers/Tethernet-Continuity-0.2.0-x64-setup.exe) | [Explore](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/d-continuity) |
+
+**Version 0.2.0 · Windows x64 · unsigned NSIS installers.** Verify the SHA-256 value in the selected branch's `installers/README.md` before running it. The main branch contains source, but no verified Windows installer or Android APK.
+
+## Four interfaces, one hub
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://github.com/Aravind-Krishnan-S/tethernet/tree/design/a-control-room"><img src="docs/images/design-control-room.png" alt="Control Room desktop demo" width="100%"><br><strong>01 · Control Room</strong></a><br>See the whole machine at once.</td>
+    <td width="50%"><a href="https://github.com/Aravind-Krishnan-S/tethernet/tree/design/b-home-base"><img src="docs/images/design-home-base.png" alt="Home Base desktop demo" width="100%"><br><strong>02 · Home Base</strong></a><br>Keep everyday devices close.</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/Aravind-Krishnan-S/tethernet/tree/design/c-instrument"><img src="docs/images/design-instrument.png" alt="Instrument desktop demo" width="100%"><br><strong>03 · Instrument</strong></a><br>Read the signal clearly.</td>
+    <td><a href="https://github.com/Aravind-Krishnan-S/tethernet/tree/design/d-continuity"><img src="docs/images/design-continuity.png" alt="Continuity desktop demo" width="100%"><br><strong>04 · Continuity</strong></a><br>Move between desktop and phone.</td>
+  </tr>
+</table>
+
+<sub>These are captures of the four running branches in isolated local demo sessions. Device names and hardware details were anonymized; readings are illustrative.</sub>
+
+<details>
+<summary><strong>See the main interface on desktop and phone</strong></summary>
+
+<p align="center"><img src="docs/images/live.png" width="74%" alt="Main branch live monitoring dashboard"> <img src="docs/images/phone-live.png" width="22%" alt="Main branch phone monitoring view"></p>
+
+</details>
+
+---
 
 ## What you can do
 
@@ -27,19 +65,6 @@
 | Collaborate | Connect a friend's hub with explicit permissions and review activity in the audit log. |
 
 Hardware controls depend on the PC and its vendor software. Distributed work and model features require workers, local engines, and suitable hardware; installing the hub alone does not supply those services.
-
-## Choose an interface
-
-The four design branches share the hub but package distinct Windows x64 apps. Each branch includes a ready-to-download, unsigned NSIS setup file, its SHA-256 checksum, source and a CI workflow. Their installed apps use distinct local ports and settings.
-
-| Branch | Interface | Installed port | Setup file |
-| --- | --- | ---: | --- |
-| [Control Room](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/a-control-room) | Dense desktop navigation, command bar and inspector | 7781 | [Download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/a-control-room/installers/Tethernet-Control-Room-0.2.0-x64-setup.exe) |
-| [Home Base](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/b-home-base) | Phone-first devices, scenes and activity | 7782 | [Download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/b-home-base/installers/Tethernet-Home-Base-0.2.0-x64-setup.exe) |
-| [Instrument](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/c-instrument) | High-contrast readings and hardware-inspired controls | 7783 | [Download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/c-instrument/installers/Tethernet-Instrument-0.2.0-x64-setup.exe) |
-| [Continuity](https://github.com/Aravind-Krishnan-S/tethernet/tree/design/d-continuity) | Familiar Windows and Material-style layouts | 7784 | [Download](https://github.com/Aravind-Krishnan-S/tethernet/raw/refs/heads/design/d-continuity/installers/Tethernet-Continuity-0.2.0-x64-setup.exe) |
-
-The main branch is the core project and source distribution. It does not currently include a verified Windows setup executable or Android APK. For an installer, choose one of the four design branches. The installers are unsigned; verify the checksum listed in that branch's `installers/README.md` and expect a Windows publisher warning. Interactive installation and phone pairing have not been verified in CI.
 
 ## Get started
 
