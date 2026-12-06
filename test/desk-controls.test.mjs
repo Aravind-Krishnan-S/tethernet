@@ -103,16 +103,18 @@ try {
     ok(native.available === true, 'native helper available on Windows');
     const t0 = Date.now();
     ok(await native.ready(120_000), 'native helper starts', `${Date.now() - t0} ms`);
-    const audio = await native.call('audio.snapshot', {}, 4000).catch((e) => ({ error: e.message }));
-    ok(Number.isInteger(audio?.volume) && typeof audio.muted === 'boolean', 'audio.snapshot within 4 s', j(audio));
     const media = await native.call('media.snapshot', {}, 4000).then((v) => ({ v }), (e) => ({ error: e.message }));
     ok(!media.error && (media.v === null || typeof media.v.title === 'string'), 'media.snapshot within 4 s (may be null)', j(media));
     const privacy = await native.call('privacy.snapshot', {}, 4000).catch((e) => ({ error: e.message }));
     ok(typeof privacy?.mic === 'boolean' && typeof privacy?.camera === 'boolean', 'privacy.snapshot within 4 s', j(privacy));
     const mixer = await native.call('audio.mixer', {}, 6000).catch((e) => ({ error: e.message }));
     ok(mixer?.available === true && Array.isArray(mixer.devices) && Array.isArray(mixer.sessions), 'audio.mixer lists devices and sessions', j(mixer));
-    const set = await native.call('audio.set', { level: audio.volume }, 4000).catch((e) => ({ error: e.message }));
-    ok(set?.volume === audio.volume, 'audio.set to the current level is a no-op', j(set));
+    if (mixer?.devices?.some((d) => d.direction === 'output' && d.default)) {
+      const audio = await native.call('audio.snapshot', {}, 4000).catch((e) => ({ error: e.message }));
+      ok(Number.isInteger(audio?.volume) && typeof audio.muted === 'boolean', 'audio.snapshot within 4 s', j(audio));
+      const set = await native.call('audio.set', { level: audio.volume }, 4000).catch((e) => ({ error: e.message }));
+      ok(set?.volume === audio.volume, 'audio.set to the current level is a no-op', j(set));
+    } else console.log('SKIP audio snapshot and set: no audio devices');
     ok(Array.isArray(await native.call('media.sessions', {}, 6000).catch(() => null)), 'media.sessions');
     let bad = ''; try { await native.call('keys.send', { combo: 'ctrl+nosuchkey' }, 4000); } catch (e) { bad = e.message; }
     ok(/unknown key/.test(bad), 'keys.send rejects unknown keys without pressing anything', bad);
@@ -136,7 +138,8 @@ try {
   ok(Array.isArray(s.media) && Array.isArray(s.monitors) && Array.isArray(s.powerPlans) && Array.isArray(s.midi) && typeof s.hardwareLoading === 'boolean', 'state media / hardware shape');
   ok(Array.isArray(s.actions) && Array.isArray(s.shortcuts) && Array.isArray(s.profiles) && Array.isArray(s.sleep), 'state bindings shape');
   ok(s.allowPower === false && s.allowListening === false && s.ducking === false, 'power and listening are off by default');
-  if (WIN) ok(s.audio.available === true && s.audio.devices.length > 0, 'state lists this computer\'s audio devices');
+  if (WIN && s.audio.devices.length) ok(s.audio.available === true, 'state lists this computer\'s audio devices');
+  else if (WIN) console.log('SKIP audio device checks: no audio devices');
 
   ok((await cmd('action', { id: 'not-configured' }))?.error === 'Choose a configured control in desktop settings', 'unconfigured action refused');
   ok((await cmd('action', { id: 'shortcut:not-configured' }))?.error === 'Configured shortcut is missing', 'unconfigured shortcut refused');
@@ -153,15 +156,15 @@ try {
   ok(r?.ok === false && r.error === 'Hold the power button to confirm', 'power without opt-in and hold refused', j(r));
   ok((await cmd('ptt', { op: 'renew', lease: 'nope' }))?.ok === false, 'unknown PTT lease refused');
 
-  if (WIN) {
-    const out = s.audio.devices.find((d) => d.direction === 'output' && d.default);
+  const out = WIN && s.audio.devices.find((d) => d.direction === 'output' && d.default);
+  if (out) {
     r = await cmd('device', { id: out.id, value: out.volume });
     ok(r?.ok === true, 'device volume set to its current value', j(r));
     const after = (await get('/api/desk/controls/state')).json.audio.devices.find((d) => d.id === out.id);
     ok(after?.volume === out.volume && after.muted === out.muted, 'device volume unchanged', `${out.volume} -> ${after?.volume}`);
     r = await post('/api/desk/controls/capture');
     ok(r.status === 200 && Array.isArray(r.json?.levels) && r.json.levels.length > 0 && r.json.id.startsWith('profile-'), 'capture drafts an audio profile', j(r.json));
-  }
+  } else if (WIN) console.log('SKIP output device controls: no default output device');
 
   r = await get('/api/desk/controls/listen');
   ok(r.status === 403, 'listening refused without its opt-in', `${r.status}`);
