@@ -92,8 +92,8 @@ try {
     v.ws.send(JSON.stringify({ t: 'ping', n: 7, c: 123.5 }));
     ok(await until(() => v.texts.some((t) => t.type === 'pong' && t.n === 7 && t.c === 123.5), 3000), 'ping is answered with the same numbers');
     // frames are timestamped when sent: the server-side stamp is recent when they arrive
-    const lag = v.frames.slice(-20).map((f) => (f.got - f.at + 0x100000000) % 0x100000000);
-    ok(Math.max(...lag) < 200, 'frames reach the viewer within 200 ms of being stamped (loopback)', JSON.stringify(lag));
+    const lag = v.frames.slice(-20).map((f) => ((f.got >>> 0) - f.at) | 0);
+    ok(lag.every((ms) => ms > -200 && ms < 200), 'frames reach the viewer within 200 ms of being stamped (loopback)', JSON.stringify(lag));
 
     // changing the settings restarts the encoder and sends a new hello, then a key frame first
     const before = v.frames.length;
