@@ -99,7 +99,8 @@ try {
 
   let r = await A.req('GET', '/api/net/accounts');
   ok(r.status === 200 && r.json.mode === 'builtin' && r.json.accounts.length === 2 && r.json.accounts[0].current && r.json.canAdd === true, 'built-in mode lists the accounts', r.text);
-  ok(seen[0].auth === `Bearer ${TOKEN}` && seen[0].origin === null, 'the hub talks to it with the private token and no Origin header');
+  const accountCall = seen.find((call) => call.url === '/accounts');
+  ok(accountCall?.auth === `Bearer ${TOKEN}` && accountCall.origin === null, 'the hub talks to it with the private token and no Origin header');
   ok(!r.text.includes(TOKEN), 'the token never appears in what the browser receives');
 
   r = await A.req('POST', '/api/net/accounts/switch', { id: 'p2' });
