@@ -194,9 +194,9 @@ try {
   const wc = (await req('POST', '/api/hub/workers', { name: 'tn-ghost' })).json; // never started: stays offline
   workerA = startWorker('tn-a', wa.token); workerB = startWorker('tn-b', wb.token);
   let devs;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     devs = (await req('GET', '/api/training')).json?.devices || [];
-    if (devs.filter((d) => d.online).length >= 2) break;
+    if (devs.some((d) => d.name === 'tn-a' && d.online) && devs.some((d) => d.name === 'tn-b' && d.online)) break;
     await sleep(500);
   }
   const A = devs.find((d) => d.name === 'tn-a'), B = devs.find((d) => d.name === 'tn-b'), C = devs.find((d) => d.name === 'tn-ghost');
