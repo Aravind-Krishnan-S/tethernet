@@ -8,3 +8,6 @@ graphify-out/cache/
 *.log
 *.tmp
 apps/android/.kotlin/
+
+# Generated knowledge-graph output
+graphify-out/

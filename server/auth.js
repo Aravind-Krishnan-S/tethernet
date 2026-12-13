@@ -75,6 +75,13 @@ export async function setPasscode(passcode) {
   db.prepare('DELETE FROM sessions').run(); // changing it signs every device out
 }
 
+/** Sessions are stored by the SHA-256 of their cookie value, so a copy of the database can't be used to sign in. */
+const sha = (token) => crypto.createHash('sha256').update(token).digest('hex');
+// One-time upgrade: sessions created before this change were stored in plain text (43 characters, not 64).
+for (const r of db.prepare('SELECT token FROM sessions WHERE length(token) != 64').all()) {
+  db.prepare('UPDATE sessions SET token = ? WHERE token = ?').run(sha(r.token), r.token);
+}
+
 function parseCookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie || '').split(';')) {
@@ -87,11 +94,12 @@ function parseCookies(req) {
 export function session(req) {
   const token = parseCookies(req)[COOKIE];
   if (!token || token.length > 100) return null;
-  const row = db.prepare('SELECT * FROM sessions WHERE token = ?').get(token);
+  const key = sha(token);
+  const row = db.prepare('SELECT * FROM sessions WHERE token = ?').get(key);
   if (!row) return null;
   const now = Date.now();
-  if (now - row.last_seen > IDLE_MS || now - row.created > ABSOLUTE_MS) { db.prepare('DELETE FROM sessions WHERE token = ?').run(token); return null; }
-  if (now - row.last_seen > 60_000) db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(now, token);
+  if (now - row.last_seen > IDLE_MS || now - row.created > ABSOLUTE_MS) { db.prepare('DELETE FROM sessions WHERE token = ?').run(key); return null; }
+  if (now - row.last_seen > 60_000) db.prepare('UPDATE sessions SET last_seen = ? WHERE token = ?').run(now, key);
   return row;
 }
 
@@ -109,7 +117,10 @@ setInterval(() => { const t = Date.now(); for (const [k, v] of failures) if (v.u
 function checkLocked(ip) {
   const now = Date.now();
   globalFails = globalFails.filter((t) => now - t < GLOBAL_WINDOW);
-  if (globalFails.length >= GLOBAL_LIMIT) throw Object.assign(new Error('Too many wrong passcodes across devices. Sign-in is paused for a few minutes.'), { status: 429 });
+  // The global brake slows guessing spread over many addresses. Addresses that already hold a session are exempt,
+  // so one device on the tailnet can't lock the owner out by failing on purpose (it is still limited per address).
+  const known = ip === 'local' || db.prepare('SELECT 1 FROM sessions WHERE device = ? LIMIT 1').get(ip);
+  if (globalFails.length >= GLOBAL_LIMIT && !known) throw Object.assign(new Error('Too many wrong passcodes across devices. Sign-in is paused for a few minutes.'), { status: 429 });
   const f = failures.get(ip);
   if (f && f.until > now) throw Object.assign(new Error(`Too many attempts. Try again in ${Math.ceil((f.until - now) / 1000)} s.`), { status: 429 });
 }
@@ -117,14 +128,15 @@ function recordAttempt(ip) {
   const f = failures.get(ip);
   const n = (f?.n || 0) + 1;
   failures.set(ip, { n, last: Date.now(), until: n >= 5 ? Date.now() + 60_000 * Math.min(2 ** (n - 5), 30) : 0 });
-  globalFails.push(Date.now());
+  const t = Date.now();
+  globalFails.push(t);
+  return t;
 }
-function recordFailure() { /* already counted by recordAttempt */ }
 
 export async function login(req, res, passcode) {
   const ip = clientIp(req);
   checkLocked(ip);
-  recordAttempt(ip); // counted before the slow check so parallel guesses can't all slip through
+  const attempt = recordAttempt(ip); // counted before the slow check so parallel guesses can't all slip through
   const stored = getSetting('passcode');
   let ok = false;
   if (stored && typeof passcode === 'string' && passcode.length <= 200) {
@@ -132,44 +144,47 @@ export async function login(req, res, passcode) {
     ok = v.ok;
     if (v.rehash) setSetting('passcode', await hash(passcode)); // quietly move old hashes to the current cost
   } else if (!stored) await scrypt('x', 'y', 32, SCRYPT); // keep timing similar when nothing is set
-  if (!ok) { recordFailure(ip); audit('anonymous', 'sign-in failed', null, ip); throw Object.assign(new Error('That passcode is not right.'), { status: 401 }); }
+  if (!ok) { audit('anonymous', 'sign-in failed', null, ip); throw Object.assign(new Error('That passcode is not right.'), { status: 401 }); }
   failures.delete(ip);
-  globalFails.pop();
+  const i = globalFails.indexOf(attempt);
+  if (i >= 0) globalFails.splice(i, 1); // a correct passcode doesn't count toward the global brake
   const token = crypto.randomBytes(32).toString('base64url');
-  db.prepare('INSERT INTO sessions (token, created, last_seen, device, ua) VALUES (?, ?, ?, ?, ?)').run(token, Date.now(), Date.now(), ip, String(req.headers['user-agent'] || '').slice(0, 200));
+  db.prepare('INSERT INTO sessions (token, created, last_seen, device, ua) VALUES (?, ?, ?, ?, ?)').run(sha(token), Date.now(), Date.now(), ip, String(req.headers['user-agent'] || '').slice(0, 200));
   res.setHeader('Set-Cookie', cookie(req, token, Math.floor(ABSOLUTE_MS / 1000)));
   audit('session', 'signed in', null, ip);
 }
 
 export function logout(req, res) {
   const token = parseCookies(req)[COOKIE];
-  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(sha(token));
   res.setHeader('Set-Cookie', cookie(req, '', 0));
 }
 
 /** Signed-in devices, for the Security page. */
 export async function listSessions(req) {
   const mine = parseCookies(req)[COOKIE];
+  const mineKey = mine ? sha(mine) : null;
   const rows = db.prepare('SELECT token, created, last_seen, device, ua FROM sessions ORDER BY last_seen DESC').all();
   const out = [];
   for (const r of rows) {
     const dev = r.device === 'local' ? null : await deviceForIp(r.device);
-    out.push({ id: crypto.createHash('sha256').update(r.token).digest('hex').slice(0, 16), current: r.token === mine, created: r.created, lastSeen: r.last_seen,
+    out.push({ id: r.token.slice(0, 16), current: r.token === mineKey, created: r.created, lastSeen: r.last_seen,
       device: r.device === 'local' ? 'This computer' : dev?.name || r.device, agent: summariseAgent(r.ua) });
   }
   return out;
 }
 export function revokeSession(req, id) {
   const mine = parseCookies(req)[COOKIE];
+  const mineKey = mine ? sha(mine) : '';
   let n = 0;
   for (const r of db.prepare('SELECT token FROM sessions').all()) {
-    if (crypto.createHash('sha256').update(r.token).digest('hex').slice(0, 16) === id && r.token !== mine) { db.prepare('DELETE FROM sessions WHERE token = ?').run(r.token); n++; }
+    if (r.token.slice(0, 16) === id && r.token !== mineKey) { db.prepare('DELETE FROM sessions WHERE token = ?').run(r.token); n++; }
   }
   return n;
 }
 export function revokeOtherSessions(req) {
   const mine = parseCookies(req)[COOKIE];
-  return Number(db.prepare('DELETE FROM sessions WHERE token != ?').run(mine || '').changes);
+  return Number(db.prepare('DELETE FROM sessions WHERE token != ?').run(mine ? sha(mine) : '').changes);
 }
 function summariseAgent(ua = '') {
   const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
