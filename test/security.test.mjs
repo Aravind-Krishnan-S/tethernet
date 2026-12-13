@@ -70,6 +70,14 @@ try {
   cookie = second;
   ok((await call('GET', '/api/system')).status === 200, 'current session unaffected');
 
+  // sessions are stored hashed: the cookie value must not appear in the database
+  {
+    const { DatabaseSync } = await import('node:sqlite');
+    const rows = new DatabaseSync(path.join(TMP, 'tether.db'), { readOnly: true }).prepare('SELECT token FROM sessions').all();
+    const cookieValue = cookie.split('=')[1];
+    ok(rows.length > 0 && rows.every((r) => r.token.length === 64) && !rows.some((r) => r.token === cookieValue), 'session tokens are stored hashed');
+  }
+
   ok((await call('POST', '/api/security/settings', { ipGeo: true })).json.ipGeo === true, 'IP geolocation can be turned on');
   ok((await call('POST', '/api/security/settings', { ipGeo: false })).json.ipGeo === false, 'and off again');
   const audit = (await call('GET', '/api/security/audit')).json.events;
